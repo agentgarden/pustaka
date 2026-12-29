@@ -1,0 +1,49 @@
+# Claude Connectors Directory listing
+
+Draft answers for the [developer portal](https://claude.ai/directory/manage) (**Submit new → MCP connector**). Not submitted yet. Requirements: [submission guide](https://claude.com/docs/connectors/building/submission), [review criteria](https://claude.com/docs/connectors/building/review-criteria).
+
+## Before submitting
+
+- [x] Every tool has a title and a read-only or destructive hint
+- [x] Privacy policy at `/privacy`
+- [x] Icon, listing text and example prompts
+- [ ] Narrow GitHub access: users choose the repositories (GitHub App instead of the `repo` scope)
+- [ ] Limits per user, then open sign-in to everyone
+- [ ] Support contact chosen (`PUSTAKA_CONTACT`)
+- [ ] Every tool run from a Claude conversation
+- [ ] Confirm that using the GitHub API is accepted: `mcp-review@anthropic.com`
+
+## Listing
+
+| Field | Value |
+| --- | --- |
+| Server URL | `https://pustaka.panduhartanto.com/mcp` |
+| Name | Pustaka |
+| Slug (permanent) | `pustaka` |
+| One-liner | Turn scattered documents into a small, cited wiki that Claude reads first and keeps up to date. |
+| Documentation | https://github.com/mpwh/pustaka/blob/main/docs/cloud.md |
+| Privacy policy | https://pustaka.panduhartanto.com/privacy |
+| Icon | [icon.png](icon.png), [icon.svg](icon.svg) |
+
+**Description**
+
+> Pustaka gives Claude a knowledge base it builds and maintains for you. Claude reads each document once, with a connector such as Google Drive, and saves a short summary that links back to the original. It then combines the summaries into pages about your topics and decisions.
+>
+> Next time you ask, Claude reads those pages first and cites them, instead of searching and re-reading every document. When a document changes, the pages that rely on it are marked stale until they are rewritten. Outdated documents can be archived with a reason, so the history stays searchable.
+>
+> Each knowledge base is plain Markdown in a private GitHub repository you own. Every change is a commit made as you, and your GitHub permissions decide who can read or edit. Pustaka runs no AI model and is open source.
+
+## Use cases and example prompts
+
+1. **Build:** "Create a Pustaka knowledge base called harbor-kb, then ingest the documents in this Drive folder, 10 at a time."
+2. **Ask:** "Using Pustaka harbor-kb, what did we decide about Saturday opening hours? Cite the pages."
+3. **Maintain:** "Check harbor-kb's sources against the Drive folder: what is new, changed or missing?"
+
+**Needed before connecting:** a GitHub account. The Google Drive connector, if the documents are in Drive.
+**Reads or writes:** both.
+
+## Sign-in and data
+
+- **Authentication:** OAuth 2.0, always required. Clients register themselves (dynamic client registration).
+- **API:** Pustaka's own service, which stores knowledge bases through GitHub's public API with the user's permission. GitHub is a third party.
+- **Health data, sponsored content, payments, AI media generation:** none.

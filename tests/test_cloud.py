@@ -1,4 +1,5 @@
 import asyncio
+import os
 import tempfile
 import threading
 import unittest
@@ -8,8 +9,9 @@ from urllib.parse import parse_qs, urlsplit
 from mcp.server.auth.provider import AuthorizationCode, AuthorizationParams
 from mcp.server.fastmcp.exceptions import ToolError
 from mcp.shared.auth import OAuthClientInformationFull
+from starlette.testclient import TestClient
 
-from pustaka.cloud import GitHubLogin, Server, Store, build, digest
+from pustaka.cloud import GitHubLogin, Repos, Server, Store, build, digest
 
 URL = "https://pustaka.example.com"
 
@@ -143,3 +145,57 @@ class CloudTools(unittest.IsolatedAsyncioTestCase):
             tools["wiki_archive"].inputSchema["required"], ["kb", "id", "reason"]
         )
         self.assertTrue(tools["wiki_read"].description.startswith("Read one page"))
+
+    async def test_every_tool_is_annotated(self):
+        with tempfile.TemporaryDirectory() as temp:
+            app = build(URL, "id", "secret", Path(temp), set(), 8791)
+            tools = await app.list_tools()
+        reading = {t.name for t in tools if t.annotations.readOnlyHint}
+        self.assertEqual(
+            reading,
+            {"pustaka_list", "wiki_index", "wiki_search", "wiki_read", "wiki_sources"},
+        )
+        for tool in tools:
+            self.assertTrue(tool.title)
+            if tool.name not in reading:
+                self.assertIsNotNone(tool.annotations.destructiveHint)
+
+
+class CloudCleanup(unittest.TestCase):
+    """The privacy policy promises these deletions."""
+
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name)
+
+    def test_lapsed_users_are_forgotten(self):
+        store = Store(self.root / "db")
+        for login in ("active", "lapsed", "signing-in"):
+            store.put("user", login, {"token": "gh"})
+        store.put("refresh", "a", {"subject": "active"}, ttl=60)
+        store.put("refresh", "b", {"subject": "lapsed"}, ttl=-1)
+        store.put("code", "c", {"subject": "signing-in"}, ttl=60)
+        store.cleanup()
+        self.assertIsNotNone(store.get("user", "active"))
+        self.assertIsNotNone(store.get("user", "signing-in"))
+        self.assertIsNone(store.get("user", "lapsed"))
+        rows = store.db.execute("select count(*) from kv where key = 'b'").fetchone()
+        self.assertEqual(rows, (0,))
+
+    def test_unused_copies_are_deleted(self):
+        repos = Repos(self.root)
+        for name in ("a__used", "a__old__name"):
+            (self.root / name / "wiki").mkdir(parents=True)
+        os.utime(self.root / "a__old__name", (0, 0))
+        repos.cleanup()
+        self.assertEqual([p.name for p in self.root.iterdir()], ["a__used"])
+
+    def test_privacy_page(self):
+        app = build(
+            URL, "id", "secret", self.root, set(), 8791, contact="help@example.org"
+        )
+        page = TestClient(app.streamable_http_app()).get("/privacy")
+        self.assertEqual(page.status_code, 200)
+        self.assertIn('href="mailto:help@example.org"', page.text)
+        self.assertNotIn("{", page.text.split("</style>")[1])

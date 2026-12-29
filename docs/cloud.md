@@ -8,7 +8,7 @@ Claude / ChatGPT
   └─ Pustaka connector (…/mcp) ──── reads and writes the knowledge base
                                         │  sign in with GitHub
                                         ▼
-                         your private repo, e.g. you/elevance-kb
+                         your private repo, e.g. you/harbor-kb
 ```
 
 The service runs no AI model. Your assistant does the reading and writing, and Pustaka validates, stores and versions the result.
@@ -22,17 +22,17 @@ The service runs no AI model. Your assistant does the reading and writing, and P
 3. **Also enable the Google Drive connector** if your documents are in Drive.
 4. **Ask:**
 
-> Create a Pustaka knowledge base called elevance-kb for "Elevance", with originals in this Drive folder: https://drive.google.com/drive/folders/…
+> Create a Pustaka knowledge base called harbor-kb for "Harbor", with originals in this Drive folder: https://drive.google.com/drive/folders/…
 
-> Ingest the documents in that Drive folder into elevance-kb, 10 at a time.
+> Ingest the documents in that Drive folder into harbor-kb, 10 at a time.
 
-> Using Pustaka elevance-kb, what did we decide about pricing? Cite the pages.
+> Using Pustaka harbor-kb, what did we decide about pricing? Cite the pages.
 
-> The Q1 plan changed in Drive. Update elevance-kb and tell me what changed.
+> The Q1 plan changed in Drive. Update harbor-kb and tell me what changed.
 
-> Check elevance-kb's sources against the Drive folder: what is new, changed or missing?
+> Check harbor-kb's sources against the Drive folder: what is new, changed or missing?
 
-> Archive the 2025 pricing sheet in elevance-kb: it was replaced by the 2026 one.
+> Archive the 2025 pricing sheet in harbor-kb: it was replaced by the 2026 one.
 
 The same repo works with [self-managed Pustaka](../README.md#quick-start). Clone it and open it in Claude Code or Codex at any time.
 
@@ -50,7 +50,20 @@ The same repo works with [self-managed Pustaka](../README.md#quick-start). Clone
 
 - **Your GitHub permissions decide.** People who can read the repo can read the knowledge base. People who can push can change it. Share the repo on GitHub to share the knowledge base.
 - **The service stores** your GitHub sign-in token and a working copy of the repos you use, on the server. Access tokens it gives to Claude or ChatGPT are stored only as hashes.
+- **It forgets you when you stop using it.** The GitHub token is deleted once your sign-in lapses (30 days unused), and working copies after 30 days unused. Your repos stay on GitHub. Details: [privacy policy](https://pustaka.panduhartanto.com/privacy).
+- **To cut access right away,** revoke Pustaka at https://github.com/settings/applications and remove the connector.
 - **Beta:** sign-in is limited to an allow-list of GitHub accounts.
+
+## If something goes wrong
+
+| Message | What to do |
+| --- | --- |
+| `… is not on this Pustaka server's access list yet` | The beta is invite-only. [Request access](https://github.com/mpwh/pustaka/issues/new?title=Pustaka%20Cloud%20beta%20access) with your GitHub username. |
+| `This sign-in expired` | Start the connection again from Claude or ChatGPT. |
+| `no access to owner/repo on GitHub` | Check the repo name, and that your GitHub account can open it. |
+| `you need write access to owner/repo` | Ask the repo owner for push access. You can still read. |
+| `revision conflict` or `someone changed this knowledge base` | Ask your assistant to read the page again, merge and retry. |
+| Anything else | [Open an issue](https://github.com/mpwh/pustaka/issues) without including private content. |
 
 ## Host your own
 
@@ -65,6 +78,7 @@ Pustaka Cloud is part of the open-source package. To run it on your own server:
    GITHUB_CLIENT_ID=…
    GITHUB_CLIENT_SECRET=…
    PUSTAKA_ALLOWED_USERS=alice,bob     # empty = any GitHub user
+   PUSTAKA_CONTACT=you@example.org     # shown in /privacy; review that page before going public
    PORT=8791
    ```
 

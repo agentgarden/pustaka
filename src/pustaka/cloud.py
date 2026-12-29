@@ -11,17 +11,20 @@ Env:  PUSTAKA_URL            public base URL, e.g. https://pustaka.example.com
       GITHUB_CLIENT_SECRET
       PUSTAKA_DATA           state folder (default ~/.local/share/pustaka-cloud)
       PUSTAKA_ALLOWED_USERS  comma-separated GitHub logins; empty allows anyone
+      PUSTAKA_CONTACT        privacy and support contact: a URL or email address
       PORT                   local port (default 8791)
 """
 
 import base64
 import functools
 import hashlib
+import html
 import json
 import logging
 import os
 import re
 import secrets
+import shutil
 import sqlite3
 import subprocess
 import tempfile
@@ -54,12 +57,15 @@ from starlette.responses import HTMLResponse, PlainTextResponse, RedirectRespons
 
 from pustaka.cli import new as scaffold
 from pustaka.core import Wiki, require
+from pustaka.server import reads, writes
 
 log = logging.getLogger("pustaka.cloud")
 
 SCOPE = "pustaka"
 ACCESS_TTL = 8 * 3600
 REFRESH_TTL = 30 * 86400
+COPY_TTL = 30 * 86400  # unused working copies are deleted after this
+CONTACT = "https://github.com/mpwh/pustaka/issues"
 GITHUB = "https://api.github.com"
 KB = re.compile(r"[\w.-]+/[\w.-]+")
 
@@ -85,7 +91,7 @@ list the originals with your connector (e.g. the Drive folder from wiki_index pr
 report three lists: new (not ingested), changed (revision or content differs), missing
 (deleted or no longer accessible). Ask the user before acting. Ingest new ones, re-ingest
 changed ones, and wiki_archive sources the user wants retired (always with a reason), then
-rewrite the stale pages it returns. Respect any scope rules in the repo's AGENTS.md.
+rewrite the stale pages it returns.
 
 Archived pages are history: skip them unless the user asks about the past
 (wiki_search include_archived=true).
@@ -142,6 +148,16 @@ class Store:
     def delete(self, kind, key):
         with self.lock:
             self.db.execute("delete from kv where kind = ? and key = ?", (kind, key))
+
+    def cleanup(self):
+        """Delete expired records, and the GitHub tokens of users with no sign-in left."""
+        with self.lock:
+            self.db.execute("delete from kv where expires < ?", (time.time(),))
+            self.db.execute(
+                "delete from kv where kind = 'user' and key not in (select"
+                " json_extract(value, '$.subject') from kv"
+                " where kind in ('code', 'access', 'refresh'))"
+            )
 
 
 class GitHubLogin:
@@ -332,7 +348,15 @@ class Repos:
             self.git(token, "fetch", "-q", "origin", cwd=path)
             self.git(token, "reset", "-q", "--hard", "@{upstream}", cwd=path)
         self.fetched[kb.lower()] = time.time()
+        os.utime(path)  # marks the copy as used, see cleanup
         return path
+
+    def cleanup(self):
+        """Delete working copies nobody used lately. The knowledge itself is on GitHub."""
+        for path in self.root.glob("*__*"):
+            with self.lock(path.name.replace("__", "/", 1)):
+                if path.stat().st_mtime < time.time() - COPY_TTL:
+                    shutil.rmtree(path)
 
     def commit(self, path, token, user, login, message):
         email = f"{user['id']}+{login}@users.noreply.github.com"
@@ -383,7 +407,17 @@ class Server(FastMCP):
             )
 
 
-def build(url, client_id, client_secret, data, allowed, port):
+def cleanup_daily(store, repos):
+    while True:
+        for part in (store, repos):
+            try:
+                part.cleanup()
+            except Exception:
+                log.exception("cleanup failed")
+        time.sleep(86400)
+
+
+def build(url, client_id, client_secret, data, allowed, port, contact=CONTACT):
     store = Store(data / "pustaka.db")
     repos = Repos(data / "repos")
     login_server = GitHubLogin(store, url, client_id, client_secret, allowed)
@@ -414,6 +448,8 @@ def build(url, client_id, client_secret, data, allowed, port):
             allowed_origins=[url],
         ),
     )
+
+    app.cleanup = lambda: cleanup_daily(store, repos)
 
     def current_user():
         token = get_access_token()
@@ -482,11 +518,20 @@ def build(url, client_id, client_secret, data, allowed, port):
     async def home(request: Request):
         return HTMLResponse(LANDING.replace("{url}", url))
 
+    @app.custom_route("/privacy", methods=["GET"])
+    async def privacy(request: Request):
+        link = f"mailto:{contact}" if "@" in contact else contact
+        return HTMLResponse(
+            PRIVACY.replace("{url}", url)
+            .replace("{contact_link}", html.escape(link))
+            .replace("{contact}", html.escape(contact))
+        )
+
     @app.custom_route("/health", methods=["GET"])
     async def health(request: Request):
         return PlainTextResponse("ok")
 
-    @app.tool()
+    @app.tool(**reads("List knowledge bases"))
     def pustaka_list() -> dict[str, object]:
         """List the knowledge bases (GitHub repos with the topic "pustaka") you can open."""
         _, user = current_user()
@@ -515,12 +560,12 @@ def build(url, client_id, client_secret, data, allowed, port):
             "tip": 'Repos without the "pustaka" topic still work: pass kb="owner/repo".',
         }
 
-    @app.tool()
+    @app.tool(**writes("Create a knowledge base", destructive=False))
     def pustaka_create(
         name: str, title: str, drive_folder: str | None = None
     ) -> dict[str, object]:
         """Create a new private knowledge base repo in your GitHub account.
-        name: repo name (e.g. "elevance-kb"); title: display name (e.g. "Elevance");
+        name: repo name (e.g. "harbor-kb"); title: display name (e.g. "Harbor");
         drive_folder: optional Google Drive folder URL where the originals live."""
         login, user = current_user()
         require(re.fullmatch(r"[\w.-]+", name), "invalid repository name")
@@ -579,12 +624,13 @@ def build(url, client_id, client_secret, data, allowed, port):
             "next": "Ingest documents with wiki_ingest.",
         }
 
-    @app.tool()
+    @app.tool(**reads("Open a knowledge base index"))
     def wiki_index(kb: str) -> dict[str, object]:
-        """Start here. The knowledge base's name, providers, index and page summaries."""
+        """Get a knowledge base's name, providers, index and page summaries. Use it first, to
+        find which pages are relevant."""
         return read(kb, "index")
 
-    @app.tool()
+    @app.tool(**reads("Search a knowledge base"))
     def wiki_search(
         kb: str, query: str, include_archived: bool = False
     ) -> dict[str, object]:
@@ -592,26 +638,26 @@ def build(url, client_id, client_secret, data, allowed, port):
         skipped unless include_archived is true (e.g. "what did we decide before?")."""
         return read(kb, "search", query, include_archived)
 
-    @app.tool()
+    @app.tool(**reads("List sources"))
     def wiki_sources(kb: str, include_archived: bool = False) -> dict[str, object]:
         """List every source card: provider, document id, URL, revision, last checked,
         status and the pages that use it. Use it to audit sources against the originals."""
         return read(kb, "sources", "", include_archived)
 
-    @app.tool()
+    @app.tool(**writes("Archive a source or page"))
     def wiki_archive(kb: str, id: str, reason: str) -> dict[str, object]:
         """Retire a source card (or page) the user no longer wants, e.g. a deleted or
         outdated document. Moves it, and pages that relied only on it, into archive/.
-        Pages with other sources become stale and are listed so you can rewrite them.
-        Only do this when the user asks or agrees. Committed to GitHub as you."""
+        Pages with other sources become stale and are returned.
+        For use when the user asks to retire something. Committed to GitHub as you."""
         return write(kb, "archive", id=id, reason=reason)
 
-    @app.tool()
+    @app.tool(**reads("Read a page"))
     def wiki_read(kb: str, id: str) -> dict[str, object]:
         """Read one page by id. Returns Markdown and the etag needed to replace it."""
         return read(kb, "read", id)
 
-    @app.tool()
+    @app.tool(**writes("Save a source card"))
     def wiki_ingest(
         kb: str,
         id: str,
@@ -641,7 +687,7 @@ def build(url, client_id, client_secret, data, allowed, port):
             status=status,
         )
 
-    @app.tool()
+    @app.tool(**writes("Save a knowledge page"))
     def wiki_update(
         kb: str,
         id: str,
@@ -670,6 +716,7 @@ def build(url, client_id, client_secret, data, allowed, port):
 
 
 LANDING = (Path(__file__).parent / "landing.html").read_text(encoding="utf-8")
+PRIVACY = (Path(__file__).parent / "privacy.html").read_text(encoding="utf-8")
 
 
 def main():
@@ -692,7 +739,9 @@ def main():
         data,
         allowed,
         port,
+        os.getenv("PUSTAKA_CONTACT") or CONTACT,
     )
+    threading.Thread(target=app.cleanup, daemon=True).start()
     app.run(transport="streamable-http")
 
 

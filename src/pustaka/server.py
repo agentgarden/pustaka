@@ -15,8 +15,27 @@ from mcp.server.auth.provider import AccessToken
 from mcp.server.auth.settings import AuthSettings
 from mcp.server.fastmcp import FastMCP
 from mcp.server.transport_security import TransportSecuritySettings
+from mcp.types import ToolAnnotations
 
 from pustaka.core import Wiki, load, require
+
+
+def reads(title):
+    """Options for a tool that changes nothing, so clients can run it without asking."""
+    return {
+        "title": title,
+        "annotations": ToolAnnotations(title=title, readOnlyHint=True),
+    }
+
+
+def writes(title, destructive=True):
+    """Options for a tool that saves. destructive: it can replace or move existing pages."""
+    return {
+        "title": title,
+        "annotations": ToolAnnotations(
+            title=title, readOnlyHint=False, destructiveHint=destructive
+        ),
+    }
 
 
 class Verifier:
@@ -138,37 +157,37 @@ def build(root, editor=False, http=False, port=8000):
             return wiki.archive(**fields)
         return wiki.write(action, **fields)
 
-    @app.tool()
+    @app.tool(**reads("Open a knowledge base index"))
     def wiki_index() -> dict[str, object]:
         """List the configured providers, navigation and available page ids."""
         return wiki.query("index")
 
-    @app.tool()
+    @app.tool(**reads("Search a knowledge base"))
     def wiki_search(query: str, include_archived: bool = False) -> dict[str, object]:
         """Find matching wiki pages and source cards by plain text. Archived pages are
         skipped unless include_archived is true (e.g. "what did we decide before?")."""
         return wiki.query("search", query, include_archived=include_archived)
 
-    @app.tool()
+    @app.tool(**reads("List sources"))
     def wiki_sources(include_archived: bool = False) -> dict[str, object]:
         """List every source card: provider, document id, URL, revision, last checked,
         status and the pages that use it. Use it to audit sources against the originals."""
         return wiki.query("sources", include_archived=include_archived)
 
-    @app.tool()
+    @app.tool(**writes("Archive a source or page"))
     def wiki_archive(id: str, reason: str) -> dict[str, object]:
         """Retire a source card (or page) the user no longer wants, e.g. a deleted or
         outdated document. Moves it, and pages that relied only on it, into archive/.
-        Pages with other sources become stale and are listed so you can rewrite them.
-        Only do this when the user asks or agrees."""
+        Pages with other sources become stale and are returned.
+        For use when the user asks to retire something."""
         return write("archive", id=id, reason=reason)
 
-    @app.tool()
+    @app.tool(**reads("Read a page"))
     def wiki_read(id: str) -> dict[str, object]:
         """Read a wiki page by id with its current etag. Never reads raw files."""
         return wiki.query("read", id)
 
-    @app.tool()
+    @app.tool(**writes("Save a source card"))
     def wiki_ingest(
         id: str,
         title: str,
@@ -196,7 +215,7 @@ def build(root, editor=False, http=False, port=8000):
             status=status,
         )
 
-    @app.tool()
+    @app.tool(**writes("Save a knowledge page"))
     def wiki_update(
         id: str,
         title: str,
