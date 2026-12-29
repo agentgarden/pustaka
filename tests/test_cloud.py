@@ -191,6 +191,15 @@ class CloudProxy(unittest.TestCase):
             with self.assertRaisesRegex(CloudError, "too large"):
                 self.proxy.read("alice/kb", "alice", "index")
 
+    def test_full_memory_drops_the_least_used(self):
+        self.github.repos["alice/two"] = [self.github.repos["alice/kb"][-1]]
+        self.proxy.read("alice/kb", "alice", "index")
+        with mock.patch("pustaka.cloud.MAX_MEMORY", 1000):
+            self.proxy.read("alice/two", "alice", "index")
+        self.assertIsNone(self.proxy.repos["alice/kb"].path)
+        self.assertIsNotNone(self.proxy.repos["alice/two"].path)
+        self.assertEqual(self.proxy.read("alice/kb", "alice", "index")["name"], "Harbor")
+
     def test_idle_pages_leave_memory(self):
         self.proxy.read("alice/kb", "alice", "index")
         self.proxy.cleanup()

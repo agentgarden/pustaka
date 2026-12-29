@@ -54,13 +54,14 @@ The same repo works with [self-managed Pustaka](../README.md#quick-start). Clone
 - **It does keep technical logs:** IP address, time, tool, repo name and duration. Details, including what an operator could see: [privacy policy](https://pustaka.wiki/privacy).
 - **You choose the repositories.** Change them, or uninstall Pustaka, at https://github.com/settings/installations.
 - **Limits:** 120 calls a minute, and 20 MB per knowledge base.
-- **Beta:** sign-in is limited to an allow-list of GitHub accounts.
+- **Beta:** free, and open to any GitHub account.
 
 ## If something goes wrong
 
 | Message | What to do |
 | --- | --- |
-| `… is not on this Pustaka server's access list yet` | The beta is invite-only. [Request access](https://github.com/agentgarden/pustaka/issues/new?title=Pustaka%20Cloud%20beta%20access) with your GitHub username. |
+| `… is not on this Pustaka server's access list yet` | Only on servers limited with `PUSTAKA_ALLOWED_USERS`. Ask whoever runs that server. |
+| Your account is missing when GitHub asks where to install | Pick the account or organization that owns the repo. For an organization, an owner may have to approve. |
 | `This sign-in expired` | Start the connection again from Claude or ChatGPT. |
 | `owner/repo already has other files` | Use an empty repo. A README, a license and a `.gitignore` are fine. |
 | `no access to owner/repo` or `Pustaka may not write to owner/repo` | Check the name, then add the repo to Pustaka at https://github.com/settings/installations. |

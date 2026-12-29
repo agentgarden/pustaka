@@ -10,10 +10,10 @@ Draft answers for the [developer portal](https://claude.ai/directory/manage) (**
 - [x] Narrow GitHub access: users choose the repositories (GitHub App)
 - [x] Limits per user
 - [x] No pages or GitHub tokens on disk
-- [ ] GitHub App owned by an organization with the brand name
-- [ ] Open sign-in to everyone
+- [x] GitHub App owned by an organization (`agentgarden`), public
+- [x] Open sign-in to everyone
 - [x] Support contact: `support@pustaka.wiki`
-- [ ] Every tool run from a Claude conversation (again, after the proxy change)
+- [ ] Every tool run from a Claude conversation since the proxy change (left: `pustaka_list`, `wiki_search`, `wiki_sources`, `wiki_archive`)
 - [ ] Confirm that using the GitHub API is accepted: `mcp-review@anthropic.com`
 
 ## Listing
@@ -51,3 +51,18 @@ Draft answers for the [developer portal](https://claude.ai/directory/manage) (**
 - **Authentication:** OAuth 2.0, always required. Clients register themselves (dynamic client registration).
 - **API:** Pustaka's own service, which reads and commits knowledge bases through GitHub's public API with the user's permission. It stores no pages or GitHub tokens. GitHub is a third party.
 - **Health data, sponsored content, payments, AI media generation:** none.
+
+## Portal steps, ready to paste
+
+| Step | Answer |
+| --- | --- |
+| Connection | `https://pustaka.wiki/mcp`, one URL for everyone |
+| Tools | synced from the server: 5 read-only, 4 that write |
+| Categories | Productivity, Knowledge management (pick the closest offered) |
+| Company | Agent Garden, https://pustaka.wiki |
+| Authentication | Required, OAuth with dynamic client registration |
+| Underlying API | a third party's API (GitHub), used with each user's own permission |
+| Test & launch | confirm only after every tool above is ticked |
+| Allowed link URIs | none, the connector opens no links itself |
+
+If a reviewer asks for test access: any GitHub account works. Prepare a repo with sample pages first.

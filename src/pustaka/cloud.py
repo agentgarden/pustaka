@@ -83,6 +83,7 @@ IDLE_TTL = 600  # pages leave memory after this long without use
 CALLS_PER_MINUTE = 120  # per user
 CALLS_AT_ONCE = 4  # per user; more wait their turn
 MAX_BYTES = 20_000_000  # per knowledge base, both downloaded and unpacked
+MAX_MEMORY = 1_500_000_000  # all knowledge bases together; the least used leave first
 CONTACT = "https://github.com/agentgarden/pustaka/issues"
 GITHUB = "https://api.github.com"
 OAUTH = "https://github.com/login/oauth"
@@ -425,13 +426,13 @@ class Repo:
         self.lock = threading.Lock()
         self.path = self.commit = self.etag = self.branch = None
         self.replaced = {}  # commits our own writes replaced, and when
-        self.used = time.time()
+        self.used, self.size = time.time(), 0
 
     def drop(self):
         if self.path:
             shutil.rmtree(self.path, ignore_errors=True)
         self.path = self.commit = self.etag = None
-        self.replaced = {}
+        self.replaced, self.size = {}, 0
 
     def is_past(self, commit):
         """Whether GitHub answered with a commit we replaced moments ago."""
@@ -544,6 +545,8 @@ class Proxy:
         if repo.path is None or repo.commit != commit:
             files = self.download(kb, token, commit)
             repo.drop()
+            repo.size = sum(map(len, files.values()))
+            self.make_room()
             repo.path = Path(tempfile.mkdtemp(dir=self.memory))
             for name, text in files.items():
                 path = repo.path / name
@@ -714,6 +717,20 @@ class Proxy:
             [repo for repo in allowed if repo["full_name"] in ready],
             [repo for repo in allowed if repo["full_name"] not in ready],
         )
+
+    def make_room(self):
+        """Drop the least recently used knowledge bases while memory is over its limit."""
+        repos = sorted(list(self.repos.values()), key=lambda repo: repo.used)
+        excess = sum(repo.size for repo in repos) - MAX_MEMORY
+        for repo in repos:
+            if excess <= 0:
+                break
+            if repo.path and repo.lock.acquire(False):  # skip those in use
+                try:
+                    excess -= repo.size
+                    repo.drop()
+                finally:
+                    repo.lock.release()
 
     def cleanup(self):
         """Forget knowledge bases nobody used for a while."""

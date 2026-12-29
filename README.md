@@ -148,7 +148,7 @@ Early, but working end to end:
 - ✅ Local Markdown originals, Google Drive originals (tested live through a Drive connector), and both in one wiki
 - ✅ MCP server over stdio and HTTP, with reader/editor permissions and OAuth token checks
 - ✅ Staleness tracking and conflict-safe concurrent writes
-- 🧪 Pustaka Cloud (beta): hosted MCP with GitHub sign-in, tested end to end against GitHub; Claude and ChatGPT connector testing in progress
+- 🧪 Pustaka Cloud (beta): hosted MCP with GitHub sign-in, open to everyone. Tested end to end in Claude; ChatGPT testing in progress
 
 Not planned for now: vector search, embeddings, or a web UI.
 

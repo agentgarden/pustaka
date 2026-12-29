@@ -173,6 +173,15 @@ pre.term .p{color:#f5b82e;user-select:none}
 .action p.lead{color:color-mix(in srgb,var(--on-primary) 70%,transparent)}
 .action .btn.primary{background:var(--on-primary);color:var(--primary)}
 .action .btn.ghost{background:transparent;color:var(--on-primary);border-color:color-mix(in srgb,var(--on-primary) 30%,transparent)}
+.setup{list-style:none;counter-reset:su;display:grid;grid-template-columns:1fr 1fr;gap:1rem;max-width:52rem;margin:2.5rem auto 0;text-align:left}
+@media (max-width:760px){.setup{grid-template-columns:1fr}}
+.setup li{counter-increment:su;border:1px solid color-mix(in srgb,var(--on-primary) 20%,transparent);border-radius:var(--r);padding:1.25rem;min-width:0}
+.setup li::before{content:counter(su);font-family:var(--mono);font-size:.8rem;color:var(--accent);display:block;margin-bottom:.5rem}
+.setup p{color:color-mix(in srgb,var(--on-primary) 70%,transparent);font-size:.9rem;margin:.35rem 0 .9rem}
+.setup li:last-child p{margin-bottom:.9rem}
+.setup .copy{margin-top:0;background:transparent;border-color:color-mix(in srgb,var(--on-primary) 25%,transparent)}
+.setup .copy code{color:inherit}.setup .copy{color:var(--on-primary)}
+.setup .copy .tag{background:color-mix(in srgb,var(--on-primary) 12%,transparent);color:inherit}
 .prompts{display:flex;flex-wrap:wrap;gap:.5rem;justify-content:center;margin-top:2rem;max-width:52rem;margin-inline:auto}
 .prompt{font-size:.85rem;border:1px solid color-mix(in srgb,var(--on-primary) 22%,transparent);border-radius:99px;padding:.4rem .9rem;color:color-mix(in srgb,var(--on-primary) 85%,transparent);cursor:pointer;background:transparent;font-family:inherit}
 .prompt:hover{border-color:var(--accent)}
@@ -391,7 +400,7 @@ footer a:hover{color:var(--fg)}
     <div class="plan pro" id="teams">
       <div class="tagline"><span>For professionals &amp; teams</span><span class="badge b">Cloud · Beta</span></div>
       <h3>Pustaka Cloud</h3>
-      <p>Nothing to install. Add one connector, sign in with GitHub, and start asking.</p>
+      <p>Nothing to install. Create a repo, add one connector, and start asking.</p>
       <ul>
         <li><span>Works in <b>Claude</b> and <b>ChatGPT</b>, on the web and on mobile</span></li>
         <li><span>Each knowledge base is a <b>private GitHub repo you own</b></span></li>
@@ -406,7 +415,7 @@ footer a:hover{color:var(--fg)}
         <a class="btn primary sm" href="#start">How to connect</a>
         <a class="btn ghost sm" href="https://github.com/agentgarden/pustaka/blob/main/docs/cloud.md">Cloud docs</a>
       </div>
-      <p class="small">The beta is invite-only. <a href="https://github.com/agentgarden/pustaka/issues/new?title=Pustaka%20Cloud%20beta%20access" style="text-decoration:underline">Request access</a> with your GitHub username.</p>
+      <p class="small">Free while in beta, for any GitHub account.</p>
     </div>
   </div>
 </div></section>
@@ -436,14 +445,19 @@ footer a:hover{color:var(--fg)}
 <section id="start" style="padding-top:2rem"><div class="wrap">
   <div class="action">
     <div class="kicker">Get started</div>
-    <h2>Start with one folder.</h2>
-    <p class="lead" style="max-width:38rem;margin-inline:auto">In Claude, open <b>Settings → Connectors → Add custom connector</b>. In ChatGPT, open <b>Settings → Apps &amp; Connectors</b> with developer mode on. Paste the URL, sign in with GitHub, and keep the Google Drive connector on.</p>
-    <div class="ctas" style="flex-direction:column;align-items:center">
-      <button class="copy" data-copy="{url}/mcp" style="background:transparent;border-color:color-mix(in srgb,var(--on-primary) 25%,transparent);color:inherit;font-size:.95rem;padding:.55rem .55rem .55rem 1rem"><code style="color:inherit">{url}/mcp</code><span class="tag" style="background:color-mix(in srgb,var(--on-primary) 12%,transparent);color:inherit">Copy</span></button>
-    </div>
+    <h2>Ready in about five minutes.</h2>
+    <p class="lead" style="max-width:38rem;margin-inline:auto">You need a GitHub account, and Claude or ChatGPT. Pustaka Cloud is free while in beta.</p>
+    <ol class="setup">
+      <li><b>Create an empty private repo</b><p>Your wiki will live there. Leave the README box unticked.</p>
+        <a class="btn ghost sm" href="https://github.com/new?visibility=private&amp;name=my-kb" target="_blank" rel="noopener">New repo on GitHub</a></li>
+      <li><b>Add the connector</b><p>Claude: Settings → Connectors → Add custom connector. ChatGPT: Settings → Apps &amp; Connectors, with developer mode on.</p>
+        <button class="copy" data-copy="{url}/mcp"><code>{url}/mcp</code><span class="tag">Copy</span></button></li>
+      <li><b>Sign in with GitHub</b><p>Pick the account that owns the repo, choose <i>Only select repositories</i>, and select that one repo.</p></li>
+      <li><b>Ask your assistant to set it up</b><p>Fill in your repo, and turn on the Google Drive connector if your documents are there.</p>
+        <button class="copy" data-copy="Set up my GitHub repo OWNER/my-kb as a Pustaka knowledge base, with originals in this Drive folder: "><code>Set up my GitHub repo OWNER/my-kb as…</code><span class="tag">Copy</span></button></li>
+    </ol>
     <p style="margin-top:2.5rem;font-size:.85rem;opacity:.6">Then try one of these. Click to copy.</p>
     <div class="prompts">
-      <button class="prompt" data-copy="Create a Pustaka knowledge base called my-kb, with originals in this Drive folder: ">Create a knowledge base for my Drive folder</button>
       <button class="prompt" data-copy="Ingest the documents in that Drive folder into my-kb, 10 at a time.">Ingest the folder, 10 at a time</button>
       <button class="prompt" data-copy="Using Pustaka my-kb, what did we decide about pricing? Cite the pages.">What did we decide about pricing?</button>
       <button class="prompt" data-copy="Check my-kb's sources against the Drive folder: what is new, changed or missing?">What’s new, changed or missing?</button>
