@@ -13,8 +13,10 @@ Draft answers for the [developer portal](https://claude.ai/directory/manage) (**
 - [x] GitHub App owned by an organization (`agentgarden`), public
 - [x] Open sign-in to everyone
 - [x] Support contact: `support@pustaka.wiki`
-- [ ] Every tool run from a Claude conversation since the proxy change (left: `pustaka_list`, `wiki_search`, `wiki_sources`, `wiki_archive`)
+- [x] Every tool run from Claude since the proxy change
 - [ ] Confirm that using the GitHub API is accepted: `mcp-review@anthropic.com`
+- [x] Submitted for review (2026-12-29)
+- [ ] Approved, then **Publish** clicked in the portal
 
 ## Listing
 
