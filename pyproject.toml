@@ -23,7 +23,8 @@ classifiers = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/mpwh/pustaka"
+Homepage = "https://pustaka.wiki"
+Repository = "https://github.com/mpwh/pustaka"
 
 [project.scripts]
 pustaka = "pustaka.cli:main"

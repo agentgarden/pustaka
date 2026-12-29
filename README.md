@@ -86,7 +86,7 @@ Push it to a private Git repo, and teammates who clone it get the same knowledge
 | | **Self-managed** | **[Pustaka Cloud](docs/cloud.md)** (beta) |
 | --- | --- | --- |
 | For | people with a computer or VM who want full control | people who just want it to work |
-| Setup | `uv tool install pustaka` | add `https://pustaka.panduhartanto.com/mcp` as a connector, sign in with GitHub |
+| Setup | `uv tool install pustaka` | add `https://pustaka.wiki/mcp` as a connector, sign in with GitHub |
 | You use it from | Claude Code, Codex, any local MCP client | Claude, ChatGPT and other web apps, through one MCP connector |
 | Your knowledge lives in | your folder or repo | a private GitHub repo you own; every change is committed as you |
 

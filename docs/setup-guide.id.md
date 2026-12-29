@@ -11,7 +11,7 @@ Dokumen asli **tetap di Google Drive**. Pustaka hanya menyimpan ringkasan dan li
 | Cocok untuk | yang punya komputer atau VM dan ingin kontrol penuh | yang ingin langsung pakai tanpa install apa pun |
 | Dipakai dari | Claude Code, Codex | Claude, ChatGPT dan aplikasi web lain, lewat connector MCP |
 
-**Pustaka Cloud:** di Claude buka **Settings → Connectors → Add custom connector**, masukkan `https://pustaka.panduhartanto.com/mcp`, lalu login dengan GitHub. Aktifkan juga connector Google Drive. Setelah itu cukup minta: *"Buat knowledge base Pustaka bernama elevance-kb dari folder Drive ini …"*. Detailnya ada di [cloud.md](cloud.md).
+**Pustaka Cloud:** di Claude buka **Settings → Connectors → Add custom connector**, masukkan `https://pustaka.wiki/mcp`, lalu login dengan GitHub. Aktifkan juga connector Google Drive. Setelah itu cukup minta: *"Buat knowledge base Pustaka bernama elevance-kb dari folder Drive ini …"*. Detailnya ada di [cloud.md](cloud.md).
 
 Sisa panduan ini membahas cara pertama.
 

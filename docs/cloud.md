@@ -16,7 +16,7 @@ The service runs no AI model. Your assistant does the reading and writing, and P
 ## Use it
 
 1. **Add the connector.**
-   - **Claude:** Settings → Connectors → *Add custom connector*. Paste `https://pustaka.panduhartanto.com/mcp`.
+   - **Claude:** Settings → Connectors → *Add custom connector*. Paste `https://pustaka.wiki/mcp`.
    - **ChatGPT:** Settings → Apps & Connectors, with developer mode on → *Create*. Paste the same URL.
 2. **Sign in with GitHub** when asked. Pustaka needs the `repo` scope so it can create and update your knowledge base repos.
 3. **Also enable the Google Drive connector** if your documents are in Drive.
@@ -50,7 +50,7 @@ The same repo works with [self-managed Pustaka](../README.md#quick-start). Clone
 
 - **Your GitHub permissions decide.** People who can read the repo can read the knowledge base. People who can push can change it. Share the repo on GitHub to share the knowledge base.
 - **The service stores** your GitHub sign-in token and a working copy of the repos you use, on the server. Access tokens it gives to Claude or ChatGPT are stored only as hashes.
-- **It forgets you when you stop using it.** The GitHub token is deleted once your sign-in lapses (30 days unused), and working copies after 30 days unused. Your repos stay on GitHub. Details: [privacy policy](https://pustaka.panduhartanto.com/privacy).
+- **It forgets you when you stop using it.** The GitHub token is deleted once your sign-in lapses (30 days unused), and working copies after 30 days unused. Your repos stay on GitHub. Details: [privacy policy](https://pustaka.wiki/privacy).
 - **To cut access right away,** revoke Pustaka at https://github.com/settings/applications and remove the connector.
 - **Beta:** sign-in is limited to an allow-list of GitHub accounts.
 
