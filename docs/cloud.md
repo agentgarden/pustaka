@@ -72,4 +72,6 @@ Pustaka Cloud is part of the open-source package. To run it on your own server:
 5. **Put HTTPS in front.** For example, nginx `proxy_pass http://127.0.0.1:8791` with `proxy_buffering off`, and a certificate from certbot.
 6. **Check it:** `curl https://<your-domain>/.well-known/oauth-protected-resource/mcp` returns JSON, and `POST /mcp` without a token returns `401`.
 
+Each tool call logs one line with the tool, knowledge base, duration and outcome (`journalctl -u <service>`). Page content is not logged.
+
 State lives in `~/.local/share/pustaka-cloud`, or wherever `PUSTAKA_DATA` points. Back it up, or accept that users sign in again if it is lost. Knowledge itself always lives in GitHub.

@@ -15,8 +15,10 @@ Env:  PUSTAKA_URL            public base URL, e.g. https://pustaka.example.com
 """
 
 import base64
+import functools
 import hashlib
 import json
+import logging
 import os
 import re
 import secrets
@@ -28,6 +30,7 @@ import time
 from pathlib import Path
 from urllib.parse import urlencode, urlsplit
 
+import anyio.to_thread
 import httpx
 from mcp.server.auth.middleware.auth_context import get_access_token
 from mcp.server.auth.provider import (
@@ -45,11 +48,14 @@ from mcp.server.auth.settings import (
 from mcp.server.fastmcp import FastMCP
 from mcp.server.transport_security import TransportSecuritySettings
 from mcp.shared.auth import OAuthClientInformationFull, OAuthToken
+from pydantic import ValidationError
 from starlette.requests import Request
 from starlette.responses import HTMLResponse, PlainTextResponse, RedirectResponse
 
 from pustaka.cli import new as scaffold
 from pustaka.core import Wiki, require
+
+log = logging.getLogger("pustaka.cloud")
 
 SCOPE = "pustaka"
 ACCESS_TTL = 8 * 3600
@@ -346,12 +352,43 @@ class Repos:
         self.git(token, "push", "-q", "origin", "HEAD", cwd=path)
 
 
+class Server(FastMCP):
+    """FastMCP that runs tools in threads and logs one line per tool call."""
+
+    def add_tool(self, fn, *args, **kwargs):
+        # Tools wait on git and GitHub. On the event loop they would block every user.
+        @functools.wraps(fn)
+        async def threaded(**arguments):
+            return await anyio.to_thread.run_sync(functools.partial(fn, **arguments))
+
+        super().add_tool(threaded, *args, **kwargs)
+
+    async def call_tool(self, name, arguments):
+        start, outcome = time.monotonic(), "cancelled"
+        try:
+            result = await super().call_tool(name, arguments)
+            outcome = "ok"
+            return result
+        except Exception as error:
+            cause = error.__cause__ or error
+            outcome = f"error {type(cause).__name__}"
+            # Validation errors quote the arguments, which may be private content.
+            if isinstance(cause, ValueError) and not isinstance(cause, ValidationError):
+                outcome += f": {str(cause)[:300]!r}"
+            raise
+        finally:
+            seconds = time.monotonic() - start
+            log.info(
+                "tool=%r kb=%r %.2fs %s", name, arguments.get("kb"), seconds, outcome
+            )
+
+
 def build(url, client_id, client_secret, data, allowed, port):
     store = Store(data / "pustaka.db")
     repos = Repos(data / "repos")
     login_server = GitHubLogin(store, url, client_id, client_secret, allowed)
     host = urlsplit(url).netloc
-    app = FastMCP(
+    app = Server(
         "Pustaka",
         instructions=INSTRUCTIONS,
         host="127.0.0.1",

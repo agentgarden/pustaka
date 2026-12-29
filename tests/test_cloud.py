@@ -1,13 +1,15 @@
 import asyncio
 import tempfile
+import threading
 import unittest
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
 from mcp.server.auth.provider import AuthorizationCode, AuthorizationParams
+from mcp.server.fastmcp.exceptions import ToolError
 from mcp.shared.auth import OAuthClientInformationFull
 
-from pustaka.cloud import GitHubLogin, Store, digest
+from pustaka.cloud import GitHubLogin, Server, Store, build, digest
 
 URL = "https://pustaka.example.com"
 
@@ -96,3 +98,48 @@ class CloudAuth(unittest.TestCase):
         self.assertIsNone(
             self.run_async(self.auth.load_refresh_token(other, renewed.refresh_token))
         )
+
+
+class CloudTools(unittest.IsolatedAsyncioTestCase):
+    async def test_calls_run_in_parallel(self):
+        app = Server("test")
+        both = threading.Barrier(2, timeout=5)  # breaks unless two calls overlap
+
+        @app.tool()
+        def meet(kb: str) -> str:
+            both.wait()
+            return kb
+
+        with self.assertLogs("pustaka.cloud") as logs:
+            await asyncio.gather(
+                app.call_tool("meet", {"kb": "a/a"}),
+                app.call_tool("meet", {"kb": "b/b"}),
+            )
+        self.assertEqual(len(logs.output), 2)
+        self.assertTrue(all(line.endswith(" ok") for line in logs.output))
+
+    async def test_failures_are_logged_without_content(self):
+        app = Server("test")
+
+        @app.tool()
+        def save(kb: str, body: str) -> str:
+            raise ValueError("revision conflict")
+
+        with self.assertLogs("pustaka.cloud") as logs:
+            with self.assertRaises(ToolError):
+                await app.call_tool("save", {"kb": "a/a", "body": "private"})
+            with self.assertRaises(ToolError):
+                await app.call_tool("save", {"kb": "a/a", "body": ["private"]})
+        self.assertIn("error ValueError: 'revision conflict'", logs.output[0])
+        self.assertIn("error ValidationError", logs.output[1])
+        self.assertNotIn("private", "".join(logs.output))
+
+    async def test_tool_schemas_survive_wrapping(self):
+        with tempfile.TemporaryDirectory() as temp:
+            app = build(URL, "id", "secret", Path(temp), set(), 8791)
+            tools = {tool.name: tool for tool in await app.list_tools()}
+        self.assertEqual(len(tools), 9)
+        self.assertEqual(
+            tools["wiki_archive"].inputSchema["required"], ["kb", "id", "reason"]
+        )
+        self.assertTrue(tools["wiki_read"].description.startswith("Read one page"))
