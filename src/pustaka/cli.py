@@ -18,7 +18,7 @@ SKILL_HOMES = (".claude/skills", ".agents/skills")  # Claude Code, Codex
 
 AGENTS = """# {name} knowledge base
 
-This repository is a [Pustaka](https://github.com/mpwh/pustaka) knowledge base.
+This repository is a [Pustaka](https://github.com/agentgarden/pustaka) knowledge base.
 Original documents stay where `wiki.yaml` says (local `raw/`, Google Drive, …).
 `wiki/` holds the summaries and pages that agents write.
 

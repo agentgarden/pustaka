@@ -26,7 +26,7 @@ Sisa panduan ini membahas cara pertama.
 
 Buka Claude Code atau Codex, lalu kirim:
 
-> Install Pustaka dan buat knowledge base untuk Elevance dari folder Google Drive ini: https://drive.google.com/drive/folders/… Ikuti https://github.com/mpwh/pustaka/blob/main/INSTALL.md
+> Install Pustaka dan buat knowledge base untuk Elevance dari folder Google Drive ini: https://drive.google.com/drive/folders/… Ikuti https://github.com/agentgarden/pustaka/blob/main/INSTALL.md
 
 Agent akan meng-install Pustaka, membuat folder `~/elevance-kb`, membaca dokumen di Drive, menulis ringkasannya, lalu commit. Sebelum langkah penting, misalnya membuat repo GitHub, agent akan bertanya dulu.
 

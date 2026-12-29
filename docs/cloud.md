@@ -60,13 +60,13 @@ The same repo works with [self-managed Pustaka](../README.md#quick-start). Clone
 
 | Message | What to do |
 | --- | --- |
-| `… is not on this Pustaka server's access list yet` | The beta is invite-only. [Request access](https://github.com/mpwh/pustaka/issues/new?title=Pustaka%20Cloud%20beta%20access) with your GitHub username. |
+| `… is not on this Pustaka server's access list yet` | The beta is invite-only. [Request access](https://github.com/agentgarden/pustaka/issues/new?title=Pustaka%20Cloud%20beta%20access) with your GitHub username. |
 | `This sign-in expired` | Start the connection again from Claude or ChatGPT. |
 | `owner/repo already has other files` | Use an empty repo. A README, a license and a `.gitignore` are fine. |
 | `no access to owner/repo` or `Pustaka may not write to owner/repo` | Check the name, then add the repo to Pustaka at https://github.com/settings/installations. |
 | `you need write access to owner/repo` | Ask the repo owner for push access. You can still read. |
 | `revision conflict` or `someone changed this knowledge base` | Ask your assistant to read the page again, merge and retry. |
-| Anything else | Email support@pustaka.wiki, or [open an issue](https://github.com/mpwh/pustaka/issues) without including private content. |
+| Anything else | Email support@pustaka.wiki, or [open an issue](https://github.com/agentgarden/pustaka/issues) without including private content. |
 
 ## Host your own
 

@@ -25,7 +25,7 @@ classifiers = [
 
 [project.urls]
 Homepage = "https://pustaka.wiki"
-Repository = "https://github.com/mpwh/pustaka"
+Repository = "https://github.com/agentgarden/pustaka"
 
 [project.scripts]
 pustaka = "pustaka.cli:main"

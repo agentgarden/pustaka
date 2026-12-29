@@ -45,7 +45,7 @@ The agent you already use does the reading and writing. This project supplies th
 
 Paste this into Claude Code or Codex:
 
-> Install Pustaka and set up a knowledge base for my documents by following https://github.com/mpwh/pustaka/blob/main/INSTALL.md
+> Install Pustaka and set up a knowledge base for my documents by following https://github.com/agentgarden/pustaka/blob/main/INSTALL.md
 
 The agent installs the `pustaka` command, asks for a name and your Google Drive folder, creates the knowledge base, ingests the first documents, and commits the result. [INSTALL.md](INSTALL.md) lists every step it follows.
 
@@ -103,7 +103,7 @@ Add `--editor` to allow writes. HTTP and OAuth for remote clients: [docs/mcp-ser
 ## Try the examples
 
 ```sh
-git clone https://github.com/mpwh/pustaka.git && cp -R pustaka/examples/01-local-notes /tmp/harbor
+git clone https://github.com/agentgarden/pustaka.git && cp -R pustaka/examples/01-local-notes /tmp/harbor
 pustaka check    -C /tmp/harbor                     # OK: 4 sources
 pustaka search   -C /tmp/harbor "group saturday"    # best matches first
 pustaka affected -C /tmp/harbor src-group-visits    # topics/planning-a-visit.md
@@ -155,7 +155,7 @@ Not planned for now: vector search, embeddings, or a web UI.
 ## Development
 
 ```sh
-git clone https://github.com/mpwh/pustaka.git && cd pustaka
+git clone https://github.com/agentgarden/pustaka.git && cd pustaka
 python3 -m venv .venv && .venv/bin/pip install -e .
 .venv/bin/python -m unittest discover -s tests -v
 ```

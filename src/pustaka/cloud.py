@@ -83,7 +83,7 @@ IDLE_TTL = 600  # pages leave memory after this long without use
 CALLS_PER_MINUTE = 120  # per user
 CALLS_AT_ONCE = 4  # per user; more wait their turn
 MAX_BYTES = 20_000_000  # per knowledge base, both downloaded and unpacked
-CONTACT = "https://github.com/mpwh/pustaka/issues"
+CONTACT = "https://github.com/agentgarden/pustaka/issues"
 GITHUB = "https://api.github.com"
 OAUTH = "https://github.com/login/oauth"
 KB = re.compile(r"(?!\.+/)[\w.-]+/(?!\.+$)[\w.-]+")
@@ -659,7 +659,7 @@ class Proxy:
                 repo.commit, _ = self.head(kb, token, repo)
             else:
                 # A repository without commits has no branch to commit to yet.
-                readme = f"# {title}\n\nA [Pustaka](https://github.com/mpwh/pustaka) knowledge base. Start at [wiki/index.md](wiki/index.md).\n"
+                readme = f"# {title}\n\nA [Pustaka](https://github.com/agentgarden/pustaka) knowledge base. Start at [wiki/index.md](wiki/index.md).\n"
                 first = self.github(
                     "PUT",
                     f"/repos/{kb}/contents/README.md",

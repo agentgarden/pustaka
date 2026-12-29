@@ -24,7 +24,7 @@ Draft answers for the [developer portal](https://claude.ai/directory/manage) (**
 | Name | Pustaka |
 | Slug (permanent) | `pustaka` |
 | One-liner | Turn scattered documents into a small, cited wiki that Claude reads first and keeps up to date. |
-| Documentation | https://github.com/mpwh/pustaka/blob/main/docs/cloud.md |
+| Documentation | https://github.com/agentgarden/pustaka/blob/main/docs/cloud.md |
 | Privacy policy | https://pustaka.wiki/privacy |
 | Support contact | support@pustaka.wiki |
 | Icon | [icon.png](icon.png), [icon.svg](icon.svg) |
