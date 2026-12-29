@@ -14,6 +14,7 @@ dependencies = [
   "PyYAML>=6,<7",
   "filelock>=3.20,<4",
   "mcp>=1.30,<2",
+  "cryptography>=42",
 ]
 keywords = ["knowledge-base", "llm", "agents", "mcp", "claude", "codex", "wiki"]
 classifiers = [

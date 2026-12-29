@@ -1,6 +1,6 @@
 # Pustaka Cloud
 
-Pustaka Cloud is the no-install way to use Pustaka. Add one connector to Claude or ChatGPT and sign in with GitHub. Your assistant can then create, fill and read knowledge bases. Each knowledge base is a private GitHub repo **you own**. The service commits and pushes to it as you.
+Pustaka Cloud is the no-install way to use Pustaka. Add one connector to Claude or ChatGPT and sign in with GitHub. Your assistant can then fill and read your knowledge bases. Each one is a private GitHub repo **you own and create**. Pustaka Cloud is a go-between: it stores neither your wiki nor your GitHub tokens.
 
 ```text
 Claude / ChatGPT
@@ -11,18 +11,19 @@ Claude / ChatGPT
                          your private repo, e.g. you/harbor-kb
 ```
 
-The service runs no AI model. Your assistant does the reading and writing, and Pustaka validates, stores and versions the result.
+The service runs no AI model. Your assistant does the reading and writing, and Pustaka validates the result and commits it to your repo as you.
 
 ## Use it
 
 1. **Add the connector.**
    - **Claude:** Settings → Connectors → *Add custom connector*. Paste `https://pustaka.wiki/mcp`.
    - **ChatGPT:** Settings → Apps & Connectors, with developer mode on → *Create*. Paste the same URL.
-2. **Sign in with GitHub** when asked. The first time, GitHub also asks which repositories Pustaka may open. Choose **Only select repositories** and pick any one to start; knowledge bases Pustaka creates are added automatically.
-3. **Also enable the Google Drive connector** if your documents are in Drive.
-4. **Ask:**
+2. **Create a repo** for the knowledge base: [new private repo](https://github.com/new?visibility=private&name=my-kb). Leave it empty.
+3. **Sign in with GitHub** when your assistant asks. GitHub also asks which repositories Pustaka may open. Choose **Only select repositories** and pick that repo. Add more later in [your GitHub settings](https://github.com/settings/installations).
+4. **Also enable the Google Drive connector** if your documents are in Drive.
+5. **Ask:**
 
-> Create a Pustaka knowledge base called harbor-kb for "Harbor", with originals in this Drive folder: https://drive.google.com/drive/folders/…
+> Set up you/harbor-kb as a Pustaka knowledge base for "Harbor", with originals in this Drive folder: https://drive.google.com/drive/folders/…
 
 > Ingest the documents in that Drive folder into harbor-kb, 10 at a time.
 
@@ -40,8 +41,8 @@ The same repo works with [self-managed Pustaka](../README.md#quick-start). Clone
 
 | Tool | What it does |
 | --- | --- |
-| `pustaka_list` | your knowledge bases (repos with the GitHub topic `pustaka`) |
-| `pustaka_create` | create a private knowledge base repo, optionally linked to a Drive folder |
+| `pustaka_list` | your knowledge bases, among the repos you allowed |
+| `pustaka_setup` | turn an empty repo you created into a knowledge base, optionally linked to a Drive folder |
 | `wiki_index`, `wiki_search`, `wiki_read` | read a knowledge base (`kb: "owner/repo"`) |
 | `wiki_ingest`, `wiki_update` | save source cards and pages. Each write is one commit, made as you |
 | `wiki_sources`, `wiki_archive` | list all sources, retire one to the archive with a reason |
@@ -49,10 +50,10 @@ The same repo works with [self-managed Pustaka](../README.md#quick-start). Clone
 ## Who can see what
 
 - **Your GitHub permissions decide.** People who can read the repo can read the knowledge base. People who can push can change it. Share the repo on GitHub to share the knowledge base.
-- **The service stores** your GitHub sign-in token and a working copy of the repos you use, on the server. Access tokens it gives to Claude or ChatGPT are stored only as hashes.
-- **It forgets you when you stop using it.** The GitHub token is deleted once your sign-in lapses (30 days unused), and working copies after 30 days unused. Your repos stay on GitHub. Details: [privacy policy](https://pustaka.wiki/privacy).
+- **The service stores no pages and no GitHub tokens.** Pages are held in memory and dropped after 10 idle minutes. Before every answer Pustaka asks GitHub, as you, whether you still have access and whether anything changed. Your GitHub tokens are encrypted inside the token your AI app holds.
+- **It does keep technical logs:** IP address, time, tool, repo name and duration. Details, including what an operator could see: [privacy policy](https://pustaka.wiki/privacy).
 - **You choose the repositories.** Change them, or uninstall Pustaka, at https://github.com/settings/installations.
-- **Limits:** 120 calls a minute, 10 new knowledge bases a day, and 100 MB per repo.
+- **Limits:** 120 calls a minute, and 20 MB per knowledge base.
 - **Beta:** sign-in is limited to an allow-list of GitHub accounts.
 
 ## If something goes wrong
@@ -61,6 +62,7 @@ The same repo works with [self-managed Pustaka](../README.md#quick-start). Clone
 | --- | --- |
 | `… is not on this Pustaka server's access list yet` | The beta is invite-only. [Request access](https://github.com/mpwh/pustaka/issues/new?title=Pustaka%20Cloud%20beta%20access) with your GitHub username. |
 | `This sign-in expired` | Start the connection again from Claude or ChatGPT. |
+| `owner/repo already has other files` | Use an empty repo. A README, a license and a `.gitignore` are fine. |
 | `no access to owner/repo` or `Pustaka may not write to owner/repo` | Check the name, then add the repo to Pustaka at https://github.com/settings/installations. |
 | `you need write access to owner/repo` | Ask the repo owner for push access. You can still read. |
 | `revision conflict` or `someone changed this knowledge base` | Ask your assistant to read the page again, merge and retry. |
@@ -72,13 +74,15 @@ Pustaka Cloud is part of the open-source package. To run it on your own server:
 
 1. **Create a GitHub App** at https://github.com/settings/apps/new:
    - Callback URL `https://<your-domain>/github/callback`, with **Request user authorization (OAuth) during installation** on and the webhook off.
-   - Repository permissions: **Contents** and **Administration**, both read and write. Administration is needed to create repos.
+   - Repository permissions: **Contents**, read and write. Nothing else.
    - Generate a client secret. The private key is not used.
 2. **Install:** `python3 -m venv /opt/pustaka && /opt/pustaka/bin/pip install pustaka`.
 3. **Create an environment file** (`chmod 600`):
 
    ```sh
    PUSTAKA_URL=https://<your-domain>
+   PUSTAKA_KEY=…                       # from: /opt/pustaka/bin/python -m pustaka.cloud new-key
+   PUSTAKA_MEMORY=/run/pustaka         # see step 4
    GITHUB_CLIENT_ID=…
    GITHUB_CLIENT_SECRET=…
    GITHUB_APP_SLUG=your-app            # from github.com/apps/your-app
@@ -87,10 +91,18 @@ Pustaka Cloud is part of the open-source package. To run it on your own server:
    PORT=8791
    ```
 
-4. **Run** `python -m pustaka.cloud` under systemd with `EnvironmentFile=` pointing at that file.
+4. **Run** `python -m pustaka.cloud` under systemd with `EnvironmentFile=` pointing at that file. These lines keep pages off the disk and away from other accounts:
+
+   ```ini
+   [Service]
+   TemporaryFileSystem=/run/pustaka:mode=0700,uid=<service user id>,size=2G
+   MemorySwapMax=0
+   LimitCORE=0
+   ```
+
 5. **Put HTTPS in front.** For example, nginx `proxy_pass http://127.0.0.1:8791` with `proxy_buffering off`, and a certificate from certbot.
 6. **Check it:** `curl https://<your-domain>/.well-known/oauth-protected-resource/mcp` returns JSON, and `POST /mcp` without a token returns `401`.
 
 Each tool call logs one line with the tool, knowledge base, duration and outcome (`journalctl -u <service>`). Page content is not logged.
 
-State lives in `~/.local/share/pustaka-cloud`, or wherever `PUSTAKA_DATA` points. Back it up, or accept that users sign in again if it is lost. Knowledge itself always lives in GitHub.
+`PUSTAKA_DATA` (default `~/.local/share/pustaka-cloud`) holds only the registrations of AI apps. If it or `PUSTAKA_KEY` is lost, people connect again. Knowledge itself always lives in GitHub.

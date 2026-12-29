@@ -100,17 +100,14 @@ def new(root, name, drive, git):
     (root / ".gitignore").write_text(".wiki.lock\n", encoding="utf-8")
     if git and shutil.which("git"):
         subprocess.run(["git", "init", "-q", str(root)], check=True)
-    print(f"Created {name} knowledge base in {root}")
-    print(
-        "Next: open this folder in Claude Code or Codex and ask it to ingest your documents."
-    )
+    return name
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(
         prog="pustaka",
         description="Pustaka: a Markdown knowledge base that AI agents build and read.",
-        epilog="Example: pustaka new elevance-kb --drive https://drive.google.com/drive/folders/…",
+        epilog="Example: pustaka new harbor-kb --drive https://drive.google.com/drive/folders/…",
     )
     parser.add_argument("--version", action="version", version=f"pustaka {__version__}")
     commands = parser.add_subparsers(dest="action", required=True, metavar="COMMAND")
@@ -158,7 +155,12 @@ def main(argv=None):
     args = parser.parse_args(argv)
     try:
         if args.action == "new":
-            new(args.root, args.name, args.drive, not args.no_git)
+            name = new(args.root, args.name, args.drive, not args.no_git)
+            print(f"Created {name} knowledge base in {args.root}")
+            print(
+                "Next: open this folder in Claude Code or Codex and ask it to ingest"
+                " your documents."
+            )
         elif args.action == "serve":
             from pustaka.server import build
 

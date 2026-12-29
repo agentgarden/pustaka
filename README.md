@@ -88,11 +88,11 @@ Push it to a private Git repo, and teammates who clone it get the same knowledge
 | For | people with a computer or VM who want full control | people who just want it to work |
 | Setup | `uv tool install pustaka` | add `https://pustaka.wiki/mcp` as a connector, sign in with GitHub |
 | You use it from | Claude Code, Codex, any local MCP client | Claude, ChatGPT and other web apps, through one MCP connector |
-| Your knowledge lives in | your folder or repo | a private GitHub repo you own; every change is committed as you |
+| Your knowledge lives in | your folder or repo | a private GitHub repo you own. The Cloud is a go-between and stores no pages |
 
 ## Use it as an MCP server
 
-`pustaka serve` exposes one knowledge base through five tools: `wiki_index`, `wiki_search`, `wiki_read`, `wiki_ingest` and `wiki_update`. Any MCP client can use it. For example, to make your knowledge base readable from every Claude Code project:
+`pustaka serve` exposes one knowledge base through seven tools: `wiki_index`, `wiki_search`, `wiki_read`, `wiki_sources`, `wiki_ingest`, `wiki_update` and `wiki_archive`. Any MCP client can use it. For example, to make your knowledge base readable from every Claude Code project:
 
 ```sh
 claude mcp add --scope user team-kb -- pustaka serve -C ~/team-kb

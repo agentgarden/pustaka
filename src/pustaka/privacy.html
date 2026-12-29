@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Privacy policy — Pustaka Cloud</title>
-<meta name="description" content="What Pustaka Cloud collects, why, how long it is kept, and how to have it deleted.">
+<meta name="description" content="What Pustaka Cloud handles, why, for how long, and what you control.">
 <style>
 :root{--bg:#fafafa;--fg:#0a0a0a;--muted:#5c5c5c;--line:#e8e8e8;color-scheme:light dark}
 @media (prefers-color-scheme:dark){:root{--bg:#121212;--fg:#f5f5f5;--muted:#b0b0b0;--line:#2b2b2b}}
@@ -25,43 +25,45 @@ th,td{text-align:left;vertical-align:top;padding:.6rem .8rem .6rem 0;border-bott
 <h1>Privacy policy</h1>
 <p class="muted">For the Pustaka Cloud service at {url}. Last updated 29 December 2026.</p>
 
-<p>Pustaka Cloud lets your AI assistant keep a knowledge base in your own GitHub repository. It handles only what that needs. It runs no AI model, shows no ads, has no analytics, and does not sell your data or use it to train models.</p>
+<p>Pustaka Cloud is a go-between. Your knowledge base stays in your own GitHub repository, and Pustaka passes pages between it and your AI assistant. It does not save your pages or your GitHub tokens to disk. It runs no AI model, shows no ads, has no analytics, and does not sell your data or use it to train models.</p>
 
-<h2>What is collected, and for how long</h2>
+<h2>What is handled, and for how long</h2>
 <div class="scroll"><table>
 <tr><th>Data</th><th>Why</th><th>Kept</th></tr>
-<tr><td>Your GitHub username, user ID, display name and sign-in tokens</td><td>To open and save your repositories, and to commit as you</td><td>Until your sign-in lapses, which is after 30 days without use. Deleted within a day after that</td></tr>
-<tr><td>A working copy of each knowledge base you use</td><td>To read, search and check pages</td><td>30 days after it was last used, then deleted within a day</td></tr>
-<tr><td>Access tokens given to your AI app</td><td>To recognise your assistant</td><td>8 hours for access, 30 days for renewal. Stored only as hashes</td></tr>
-<tr><td>Details your AI app registers, such as its name and return address</td><td>To complete sign-in</td><td>One year after its last sign-in, or one day if sign-in is not completed. They identify the app, not you</td></tr>
-<tr><td>Server logs: IP address, browser or app name, time, addresses requested, tool used, repository name, duration and error</td><td>To keep the service running and secure</td><td>Rotated automatically as they fill up</td></tr>
+<tr><td>Pages of the knowledge bases you use</td><td>To read, search, check and save them</td><td>In memory only, for 10 minutes after the last use or until the service restarts. Never written to disk</td></tr>
+<tr><td>Your GitHub username and sign-in tokens</td><td>To reach GitHub as you</td><td>Not stored. They are encrypted inside the token your AI app holds, and used while a request runs. During sign-in and renewal they stay in memory for up to 5 minutes. Your sign-in ends after 30 days without use</td></tr>
+<tr><td>Details your AI app registers, such as its name and return address</td><td>To complete sign-in</td><td>On disk, for one year after its last sign-in, or one day if sign-in is not completed. They identify the app, not you</td></tr>
+<tr><td>Server logs: IP address, browser or app name, time, addresses requested, tool used, repository name, duration and type of error</td><td>To keep the service running and secure</td><td>On disk, rotated automatically as they fill up</td></tr>
 </table></div>
-<p>The service receives only what your assistant sends to a Pustaka tool: search words, page text and links. It does not receive the rest of your conversation, and page text is not written to the logs. It never connects to Google Drive; your assistant reads the originals with its own connector.</p>
+<p>The service receives only what your assistant sends to a Pustaka tool: search words, page text and links. It does not receive the rest of your conversation, and neither search words nor page text are written to the logs. It never connects to Google Drive; your assistant reads the originals with its own connector.</p>
+
+<h2>Can the operator read my pages?</h2>
+<p>Pages pass through the server unencrypted while a request is handled, because Pustaka has to read them to search and check them. Someone with administrator access to the server could technically see them at that moment. The operator does not look at them, except when you ask for help with a problem and agree to it. If you need a guarantee instead of a promise, <a href="https://github.com/mpwh/pustaka">run Pustaka yourself</a>: the code is open source.</p>
 
 <h2>Where your knowledge lives</h2>
-<p>In your GitHub repository. Pages you or your assistant save are committed there and stay until you delete them. Anyone who can read the repository can read them, so share it with care. New knowledge bases are created as private repositories.</p>
+<p>In your GitHub repository. Pages you or your assistant save are committed there as you, and stay until you delete them. Anyone who can read the repository can read them, so share it with care and keep it private.</p>
 
 <h2>Access to GitHub</h2>
-<p>You choose which repositories Pustaka can open when you install it on GitHub, and you can change that at any time. In those repositories it can read and write files. It also has the GitHub “Administration” permission, which it uses only to create the repositories you ask for and give them the <code>pustaka</code> topic. Pustaka looks through the list of allowed repositories to find knowledge bases, and otherwise opens or changes only the ones named in a tool call.</p>
+<p>You create the repository, and you choose which repositories Pustaka can open. You can change that at any time. In those repositories it can read and write files; it cannot create, delete or change the settings of a repository. Pustaka looks through the list of allowed repositories to find knowledge bases, and otherwise opens only the ones named in a tool call. Every request is made with your own access, so GitHub decides each time what you may see.</p>
 
 <h2>Who else is involved</h2>
 <ul>
 <li><b>GitHub</b> stores your repositories and handles sign-in.</li>
 <li><b>Cloudflare</b> and the <b>hosting provider</b> carry the traffic and run the server.</li>
-<li><b>Your AI app</b>, such as Claude or ChatGPT, receives the pages it asks for, under its own privacy policy.</li>
+<li><b>Your AI app</b>, such as Claude or ChatGPT, receives the pages it asks for and holds the encrypted sign-in token, under its own privacy policy.</li>
 <li><b>Google Fonts</b> serves the font on the home page, so Google sees your IP address when you visit it.</li>
 </ul>
 <p>Data is not shared with anyone else, unless the law requires it.</p>
 
 <h2>Your choices</h2>
 <ul>
-<li><b>Change or stop access now:</b> choose repositories or uninstall Pustaka in your <a href="https://github.com/settings/installations">GitHub installation settings</a>, revoke its sign-in under <a href="https://github.com/settings/apps/authorizations">authorized apps</a>, and remove the connector from your AI app.</li>
-<li><b>Delete server data sooner, or ask what is held:</b> use the contact below with your GitHub username. You may be asked to show the account is yours.</li>
-<li><b>Take your knowledge elsewhere:</b> clone the repository. It is plain Markdown.</li>
+<li><b>Change or stop access now:</b> choose repositories or uninstall Pustaka in your <a href="https://github.com/settings/installations">GitHub installation settings</a>, and remove the connector from your AI app.</li>
+<li><b>Ask a question or have log entries about you deleted:</b> use the contact below with your GitHub username. You may be asked to show the account is yours.</li>
+<li><b>Leave:</b> there is nothing to export. Your repository is plain Markdown.</li>
 </ul>
 
 <h2>Security</h2>
-<p>Traffic is encrypted with HTTPS. The sign-in database is readable only by the service's system account. GitHub tokens are not separately encrypted inside it. No system is perfectly secure, so avoid storing passwords or keys in a knowledge base.</p>
+<p>Traffic is encrypted with HTTPS. The memory that holds pages is closed to other accounts on the server and is never swapped to disk. No system is perfectly secure, so avoid storing passwords or keys in a knowledge base.</p>
 
 <h2>Changes and contact</h2>
 <p>Changes are posted on this page with a new date. Questions, requests and security reports: <!--email_off--><a href="{contact_link}">{contact}</a><!--/email_off-->. If that is a public page, do not include private information.</p>
