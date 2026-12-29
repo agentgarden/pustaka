@@ -63,7 +63,7 @@ The same repo works with [self-managed Pustaka](../README.md#quick-start). Clone
 | `no access to owner/repo on GitHub` | Check the repo name, and that your GitHub account can open it. |
 | `you need write access to owner/repo` | Ask the repo owner for push access. You can still read. |
 | `revision conflict` or `someone changed this knowledge base` | Ask your assistant to read the page again, merge and retry. |
-| Anything else | [Open an issue](https://github.com/mpwh/pustaka/issues) without including private content. |
+| Anything else | Email support@pustaka.wiki, or [open an issue](https://github.com/mpwh/pustaka/issues) without including private content. |
 
 ## Host your own
 

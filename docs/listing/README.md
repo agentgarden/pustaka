@@ -9,7 +9,7 @@ Draft answers for the [developer portal](https://claude.ai/directory/manage) (**
 - [x] Icon, listing text and example prompts
 - [ ] Narrow GitHub access: users choose the repositories (GitHub App instead of the `repo` scope)
 - [ ] Limits per user, then open sign-in to everyone
-- [ ] Support contact chosen (`PUSTAKA_CONTACT`)
+- [x] Support contact: `support@pustaka.wiki`
 - [ ] Every tool run from a Claude conversation
 - [ ] Confirm that using the GitHub API is accepted: `mcp-review@anthropic.com`
 
@@ -23,6 +23,7 @@ Draft answers for the [developer portal](https://claude.ai/directory/manage) (**
 | One-liner | Turn scattered documents into a small, cited wiki that Claude reads first and keeps up to date. |
 | Documentation | https://github.com/mpwh/pustaka/blob/main/docs/cloud.md |
 | Privacy policy | https://pustaka.wiki/privacy |
+| Support contact | support@pustaka.wiki |
 | Icon | [icon.png](icon.png), [icon.svg](icon.svg) |
 
 **Description**
