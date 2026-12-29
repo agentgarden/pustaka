@@ -18,7 +18,7 @@ The service runs no AI model. Your assistant does the reading and writing, and P
 1. **Add the connector.**
    - **Claude:** Settings → Connectors → *Add custom connector*. Paste `https://pustaka.wiki/mcp`.
    - **ChatGPT:** Settings → Apps & Connectors, with developer mode on → *Create*. Paste the same URL.
-2. **Sign in with GitHub** when asked. Pustaka needs the `repo` scope so it can create and update your knowledge base repos.
+2. **Sign in with GitHub** when asked. The first time, GitHub also asks which repositories Pustaka may open. Choose **Only select repositories** and pick any one to start; knowledge bases Pustaka creates are added automatically.
 3. **Also enable the Google Drive connector** if your documents are in Drive.
 4. **Ask:**
 
@@ -51,7 +51,8 @@ The same repo works with [self-managed Pustaka](../README.md#quick-start). Clone
 - **Your GitHub permissions decide.** People who can read the repo can read the knowledge base. People who can push can change it. Share the repo on GitHub to share the knowledge base.
 - **The service stores** your GitHub sign-in token and a working copy of the repos you use, on the server. Access tokens it gives to Claude or ChatGPT are stored only as hashes.
 - **It forgets you when you stop using it.** The GitHub token is deleted once your sign-in lapses (30 days unused), and working copies after 30 days unused. Your repos stay on GitHub. Details: [privacy policy](https://pustaka.wiki/privacy).
-- **To cut access right away,** revoke Pustaka at https://github.com/settings/applications and remove the connector.
+- **You choose the repositories.** Change them, or uninstall Pustaka, at https://github.com/settings/installations.
+- **Limits:** 120 calls a minute, 10 new knowledge bases a day, and 100 MB per repo.
 - **Beta:** sign-in is limited to an allow-list of GitHub accounts.
 
 ## If something goes wrong
@@ -60,7 +61,7 @@ The same repo works with [self-managed Pustaka](../README.md#quick-start). Clone
 | --- | --- |
 | `… is not on this Pustaka server's access list yet` | The beta is invite-only. [Request access](https://github.com/mpwh/pustaka/issues/new?title=Pustaka%20Cloud%20beta%20access) with your GitHub username. |
 | `This sign-in expired` | Start the connection again from Claude or ChatGPT. |
-| `no access to owner/repo on GitHub` | Check the repo name, and that your GitHub account can open it. |
+| `no access to owner/repo` or `Pustaka may not write to owner/repo` | Check the name, then add the repo to Pustaka at https://github.com/settings/installations. |
 | `you need write access to owner/repo` | Ask the repo owner for push access. You can still read. |
 | `revision conflict` or `someone changed this knowledge base` | Ask your assistant to read the page again, merge and retry. |
 | Anything else | Email support@pustaka.wiki, or [open an issue](https://github.com/mpwh/pustaka/issues) without including private content. |
@@ -69,7 +70,10 @@ The same repo works with [self-managed Pustaka](../README.md#quick-start). Clone
 
 Pustaka Cloud is part of the open-source package. To run it on your own server:
 
-1. **Create a GitHub OAuth App** at https://github.com/settings/applications/new. Use callback URL `https://<your-domain>/github/callback`.
+1. **Create a GitHub App** at https://github.com/settings/apps/new:
+   - Callback URL `https://<your-domain>/github/callback`, with **Request user authorization (OAuth) during installation** on and the webhook off.
+   - Repository permissions: **Contents** and **Administration**, both read and write. Administration is needed to create repos.
+   - Generate a client secret. The private key is not used.
 2. **Install:** `python3 -m venv /opt/pustaka && /opt/pustaka/bin/pip install pustaka`.
 3. **Create an environment file** (`chmod 600`):
 
@@ -77,6 +81,7 @@ Pustaka Cloud is part of the open-source package. To run it on your own server:
    PUSTAKA_URL=https://<your-domain>
    GITHUB_CLIENT_ID=…
    GITHUB_CLIENT_SECRET=…
+   GITHUB_APP_SLUG=your-app            # from github.com/apps/your-app
    PUSTAKA_ALLOWED_USERS=alice,bob     # empty = any GitHub user
    PUSTAKA_CONTACT=you@example.org     # shown in /privacy; review that page before going public
    PORT=8791

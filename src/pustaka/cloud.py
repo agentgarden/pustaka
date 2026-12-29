@@ -7,15 +7,18 @@ committed and pushed as the user. GitHub permissions decide who can read
 
 Run:  python -m pustaka.cloud
 Env:  PUSTAKA_URL            public base URL, e.g. https://pustaka.example.com
-      GITHUB_CLIENT_ID       GitHub OAuth App (callback: PUSTAKA_URL/github/callback)
+      GITHUB_CLIENT_ID       GitHub App (callback: PUSTAKA_URL/github/callback)
       GITHUB_CLIENT_SECRET
+      GITHUB_APP_SLUG        the App's name in its URL: github.com/apps/<slug>
       PUSTAKA_DATA           state folder (default ~/.local/share/pustaka-cloud)
       PUSTAKA_ALLOWED_USERS  comma-separated GitHub logins; empty allows anyone
       PUSTAKA_CONTACT        privacy and support contact: a URL or email address
       PORT                   local port (default 8791)
 """
 
+import asyncio
 import base64
+import collections
 import functools
 import hashlib
 import html
@@ -65,6 +68,11 @@ SCOPE = "pustaka"
 ACCESS_TTL = 8 * 3600
 REFRESH_TTL = 30 * 86400
 COPY_TTL = 30 * 86400  # unused working copies are deleted after this
+CLIENT_TTL = 365 * 86400  # registered AI apps; one day if sign-in never completes
+CALLS_PER_MINUTE = 120  # per user
+CALLS_AT_ONCE = 4  # per user; more wait their turn
+CREATES_PER_DAY = 10  # per user
+MAX_REPO_MB = 100
 CONTACT = "https://github.com/mpwh/pustaka/issues"
 GITHUB = "https://api.github.com"
 KB = re.compile(r"[\w.-]+/[\w.-]+")
@@ -163,11 +171,61 @@ class Store:
 class GitHubLogin:
     """OAuth authorization server for MCP clients that delegates sign-in to GitHub."""
 
-    def __init__(self, store, url, client_id, client_secret, allowed):
+    def __init__(self, store, url, client_id, client_secret, allowed, app_slug):
         self.store, self.url = store, url
         self.resource = f"{url}/mcp"
         self.client_id, self.client_secret = client_id, client_secret
         self.allowed = allowed
+        self.install_url = f"https://github.com/apps/{app_slug}/installations/new"
+        self.refreshing = threading.Lock()
+
+    def tokens(self, response):
+        """The token fields to store from a GitHub token response, or None if refused."""
+        data = response.json()
+        if not data.get("access_token"):
+            return None
+        expires = data.get("expires_in")
+        return {
+            "token": data["access_token"],
+            "refresh": data.get("refresh_token"),
+            "expires": time.time() + expires if expires else None,
+        }
+
+    def user(self, login):
+        """The signed-in user, with a GitHub token that stays valid during this call."""
+
+        def current():
+            user = self.store.get("user", login)
+            require(user is not None, "sign in again")
+            expires = user.get("expires")
+            return user, not expires or expires > time.time() + 600
+
+        user, fresh = current()
+        if fresh:
+            return user
+        with self.refreshing:  # each refresh token works once
+            user, fresh = current()
+            if fresh:
+                return user
+            response = httpx.post(
+                "https://github.com/login/oauth/access_token",
+                data={
+                    "client_id": self.client_id,
+                    "client_secret": self.client_secret,
+                    "grant_type": "refresh_token",
+                    "refresh_token": user["refresh"],
+                },
+                headers={"Accept": "application/json"},
+                timeout=15,
+            )
+            require(response.status_code == 200, "GitHub is not responding; try again")
+            tokens = self.tokens(response)
+            if tokens is None:
+                self.store.delete("user", login)
+                raise ValueError("your GitHub sign-in ended; sign in again")
+            user = {**user, **tokens}
+            self.store.put("user", login, user)
+            return user
 
     async def get_client(self, client_id):
         data = self.store.get("client", client_id)
@@ -175,7 +233,10 @@ class GitHubLogin:
 
     async def register_client(self, client_info):
         self.store.put(
-            "client", client_info.client_id, client_info.model_dump(mode="json")
+            "client",
+            client_info.client_id,
+            client_info.model_dump(mode="json"),
+            ttl=86400,
         )
 
     async def authorize(self, client, params):
@@ -189,7 +250,6 @@ class GitHubLogin:
             {
                 "client_id": self.client_id,
                 "redirect_uri": f"{self.url}/github/callback",
-                "scope": "repo",
                 "state": state,
             }
         )
@@ -200,6 +260,15 @@ class GitHubLogin:
         code = request.query_params.get("code")
         pending = self.store.get("pending", state)
         self.store.delete("pending", state)
+        if request.query_params.get("setup_action") == "request":
+            return PlainTextResponse(
+                "An owner of that organization must approve Pustaka on GitHub first."
+                " Then connect again from your AI app."
+            )
+        if not pending and request.query_params.get("installation_id"):
+            return PlainTextResponse(
+                f"Pustaka is installed. Now add {self.resource} as a connector in your AI app."
+            )
         if not pending or not code:
             return PlainTextResponse(
                 "This sign-in expired. Start again from your AI app.", 400
@@ -215,21 +284,26 @@ class GitHubLogin:
                 },
                 headers={"Accept": "application/json"},
             )
-            token = response.json().get("access_token")
-            if not token:
+            tokens = self.tokens(response)
+            if not tokens:
                 return PlainTextResponse("GitHub sign-in failed. Try again.", 400)
-            user = (
-                await http.get(f"{GITHUB}/user", headers=github_headers(token))
-            ).json()
+            headers = github_headers(tokens["token"])
+            user = (await http.get(f"{GITHUB}/user", headers=headers)).json()
+            installed = await http.get(f"{GITHUB}/user/installations", headers=headers)
         login = user["login"]
         if self.allowed and login.lower() not in self.allowed:
             return PlainTextResponse(
                 f"{login} is not on this Pustaka server's access list yet.", 403
             )
+        if not pending.get("installing") and not installed.json().get("total_count"):
+            # First visit: choose repositories. GitHub then returns here with a new code.
+            state = secrets.token_urlsafe(32)
+            self.store.put("pending", state, {**pending, "installing": True}, ttl=1800)
+            return RedirectResponse(f"{self.install_url}?state={state}", 302)
         self.store.put(
             "user",
             login,
-            {"token": token, "id": user["id"], "name": user.get("name") or login},
+            {**tokens, "id": user["id"], "name": user.get("name") or login},
         )
         params = AuthorizationParams.model_validate(pending["params"])
         ours = secrets.token_urlsafe(32)
@@ -272,6 +346,9 @@ class GitHubLogin:
         }
         self.store.put("access", digest(access), grant, ttl=ACCESS_TTL)
         self.store.put("refresh", digest(refresh), grant, ttl=REFRESH_TTL)
+        client = self.store.get("client", client_id)
+        if client:
+            self.store.put("client", client_id, client, ttl=CLIENT_TTL)
         return OAuthToken(
             access_token=access,
             token_type="Bearer",
@@ -377,13 +454,34 @@ class Repos:
 
 
 class Server(FastMCP):
-    """FastMCP that runs tools in threads and logs one line per tool call."""
+    """FastMCP that runs tools in threads, limits each user, and logs every tool call."""
+
+    def __init__(self, *args, **kwargs):
+        self.recent = collections.defaultdict(collections.deque)
+        self.slots = collections.defaultdict(lambda: asyncio.Semaphore(CALLS_AT_ONCE))
+        super().__init__(*args, **kwargs)
+
+    def count(self, user):
+        now, calls = time.monotonic(), self.recent[user]
+        while calls and calls[0] < now - 60:
+            calls.popleft()
+        require(
+            len(calls) < CALLS_PER_MINUTE,
+            f"limit of {CALLS_PER_MINUTE} calls a minute reached; wait a minute",
+        )
+        calls.append(now)
 
     def add_tool(self, fn, *args, **kwargs):
         # Tools wait on git and GitHub. On the event loop they would block every user.
         @functools.wraps(fn)
         async def threaded(**arguments):
-            return await anyio.to_thread.run_sync(functools.partial(fn, **arguments))
+            token = get_access_token()
+            user = token.subject if token else None
+            self.count(user)
+            async with self.slots[user]:
+                return await anyio.to_thread.run_sync(
+                    functools.partial(fn, **arguments)
+                )
 
         super().add_tool(threaded, *args, **kwargs)
 
@@ -417,10 +515,22 @@ def cleanup_daily(store, repos):
         time.sleep(86400)
 
 
-def build(url, client_id, client_secret, data, allowed, port, contact=CONTACT):
+def build(
+    url,
+    client_id,
+    client_secret,
+    data,
+    allowed,
+    port,
+    app_slug="pustaka-cloud",
+    contact=CONTACT,
+):
     store = Store(data / "pustaka.db")
     repos = Repos(data / "repos")
-    login_server = GitHubLogin(store, url, client_id, client_secret, allowed)
+    login_server = GitHubLogin(
+        store, url, client_id, client_secret, allowed, app_slug
+    )
+    install_url = login_server.install_url
     host = urlsplit(url).netloc
     app = Server(
         "Pustaka",
@@ -454,9 +564,7 @@ def build(url, client_id, client_secret, data, allowed, port, contact=CONTACT):
     def current_user():
         token = get_access_token()
         require(token is not None and token.subject, "sign in required")
-        user = store.get("user", token.subject)
-        require(user is not None, "sign in again")
-        return token.subject, user
+        return token.subject, login_server.user(token.subject)
 
     def access(kb, write=False):
         require(
@@ -471,8 +579,16 @@ def build(url, client_id, client_secret, data, allowed, port, contact=CONTACT):
                 headers=github_headers(user["token"]),
                 timeout=15,
             )
-            require(response.status_code == 200, f"no access to {kb} on GitHub")
-            permissions = response.json().get("permissions", {})
+            require(
+                response.status_code == 200,
+                f"no access to {kb}. Check the name, or let Pustaka open it: {install_url}",
+            )
+            repo = response.json()
+            require(
+                repo.get("size", 0) <= MAX_REPO_MB * 1024,
+                f"{kb} is larger than {MAX_REPO_MB} MB, too large for a knowledge base",
+            )
+            permissions = repo.get("permissions", {})
             store.put("permission", key, permissions, ttl=60)
         if write:
             require(permissions.get("push"), f"you need write access to {kb}")
@@ -503,8 +619,12 @@ def build(url, client_id, client_secret, data, allowed, port, contact=CONTACT):
                         login,
                         f"pustaka: {action} {fields['id']}",
                     )
-                except ValueError:
+                except ValueError as error:
                     repos.checkout(kb, user["token"], fresh=True)
+                    require(
+                        "error: 403" not in str(error),
+                        f"Pustaka may not write to {kb}. Add the repository: {install_url}",
+                    )
                     raise ValueError(
                         "someone changed this knowledge base at the same time; read again and retry"
                     ) from None
@@ -535,17 +655,32 @@ def build(url, client_id, client_secret, data, allowed, port, contact=CONTACT):
     def pustaka_list() -> dict[str, object]:
         """List the knowledge bases (GitHub repos with the topic "pustaka") you can open."""
         _, user = current_user()
-        response = httpx.get(
-            f"{GITHUB}/user/repos",
-            params={
-                "per_page": 100,
-                "sort": "updated",
-                "affiliation": "owner,collaborator,organization_member",
-            },
-            headers=github_headers(user["token"]),
-            timeout=15,
-        )
-        require(response.status_code == 200, "could not list your GitHub repositories")
+
+        def listing(path, key):
+            for page in range(1, 11):
+                response = httpx.get(
+                    f"{GITHUB}{path}",
+                    params={"per_page": 100, "page": page},
+                    headers=github_headers(user["token"]),
+                    timeout=15,
+                )
+                require(
+                    response.status_code == 200,
+                    "could not list your GitHub repositories",
+                )
+                items = response.json()[key]
+                yield from items
+                if len(items) < 100:
+                    break
+
+        found = [
+            repo
+            for installed in listing("/user/installations", "installations")
+            for repo in listing(
+                f"/user/installations/{installed['id']}/repositories", "repositories"
+            )
+            if "pustaka" in repo.get("topics", [])
+        ]
         return {
             "knowledge_bases": [
                 {
@@ -554,10 +689,10 @@ def build(url, client_id, client_secret, data, allowed, port, contact=CONTACT):
                     "private": repo["private"],
                     "can_write": repo.get("permissions", {}).get("push", False),
                 }
-                for repo in response.json()
-                if "pustaka" in repo.get("topics", [])
+                for repo in found
             ],
-            "tip": 'Repos without the "pustaka" topic still work: pass kb="owner/repo".',
+            "tip": 'Repos without the "pustaka" topic still work: pass kb="owner/repo".'
+            f" To let Pustaka open another repo: {install_url}",
         }
 
     @app.tool(**writes("Create a knowledge base", destructive=False))
@@ -569,6 +704,12 @@ def build(url, client_id, client_secret, data, allowed, port, contact=CONTACT):
         drive_folder: optional Google Drive folder URL where the originals live."""
         login, user = current_user()
         require(re.fullmatch(r"[\w.-]+", name), "invalid repository name")
+        today = f"{login}:{time.strftime('%Y-%m-%d')}"
+        created = store.get("created", today) or 0
+        require(
+            created < CREATES_PER_DAY,
+            f"limit of {CREATES_PER_DAY} new knowledge bases a day reached",
+        )
         headers = github_headers(user["token"])
         response = httpx.post(
             f"{GITHUB}/user/repos",
@@ -584,8 +725,10 @@ def build(url, client_id, client_secret, data, allowed, port, contact=CONTACT):
             detail = response.json()
             reasons = "; ".join(e.get("message", "") for e in detail.get("errors", []))
             raise ValueError(
-                f"could not create {name}: {reasons or detail.get('message')}"
+                f"could not create {name}: {reasons or detail.get('message')}."
+                f" Pustaka must be installed on your GitHub account: {install_url}"
             )
+        store.put("created", today, created + 1, ttl=86400)
         kb = response.json()["full_name"]
         httpx.put(
             f"{GITHUB}/repos/{kb}/topics",
@@ -739,6 +882,7 @@ def main():
         data,
         allowed,
         port,
+        os.environ["GITHUB_APP_SLUG"],
         os.getenv("PUSTAKA_CONTACT") or CONTACT,
     )
     threading.Thread(target=app.cleanup, daemon=True).start()

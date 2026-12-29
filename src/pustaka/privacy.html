@@ -30,10 +30,10 @@ th,td{text-align:left;vertical-align:top;padding:.6rem .8rem .6rem 0;border-bott
 <h2>What is collected, and for how long</h2>
 <div class="scroll"><table>
 <tr><th>Data</th><th>Why</th><th>Kept</th></tr>
-<tr><td>Your GitHub username, user ID, display name and sign-in token</td><td>To open and save your repositories, and to commit as you</td><td>Until your sign-in lapses, which is after 30 days without use. Deleted within a day after that</td></tr>
+<tr><td>Your GitHub username, user ID, display name and sign-in tokens</td><td>To open and save your repositories, and to commit as you</td><td>Until your sign-in lapses, which is after 30 days without use. Deleted within a day after that</td></tr>
 <tr><td>A working copy of each knowledge base you use</td><td>To read, search and check pages</td><td>30 days after it was last used, then deleted within a day</td></tr>
 <tr><td>Access tokens given to your AI app</td><td>To recognise your assistant</td><td>8 hours for access, 30 days for renewal. Stored only as hashes</td></tr>
-<tr><td>Details your AI app registers, such as its name and return address</td><td>To complete sign-in</td><td>Until removed on request. They identify the app, not you</td></tr>
+<tr><td>Details your AI app registers, such as its name and return address</td><td>To complete sign-in</td><td>One year after its last sign-in, or one day if sign-in is not completed. They identify the app, not you</td></tr>
 <tr><td>Server logs: IP address, browser or app name, time, addresses requested, tool used, repository name, duration and error</td><td>To keep the service running and secure</td><td>Rotated automatically as they fill up</td></tr>
 </table></div>
 <p>The service receives only what your assistant sends to a Pustaka tool: search words, page text and links. It does not receive the rest of your conversation, and page text is not written to the logs. It never connects to Google Drive; your assistant reads the originals with its own connector.</p>
@@ -42,7 +42,7 @@ th,td{text-align:left;vertical-align:top;padding:.6rem .8rem .6rem 0;border-bott
 <p>In your GitHub repository. Pages you or your assistant save are committed there and stay until you delete them. Anyone who can read the repository can read them, so share it with care. New knowledge bases are created as private repositories.</p>
 
 <h2>Access to GitHub</h2>
-<p>Signing in grants the GitHub <code>repo</code> permission, which technically covers all repositories your account can reach. Pustaka lists your repositories to find knowledge bases, and otherwise opens or changes only the ones named in a tool call.</p>
+<p>You choose which repositories Pustaka can open when you install it on GitHub, and you can change that at any time. In those repositories it can read and write files. It also has the GitHub “Administration” permission, which it uses only to create the repositories you ask for and give them the <code>pustaka</code> topic. Pustaka looks through the list of allowed repositories to find knowledge bases, and otherwise opens or changes only the ones named in a tool call.</p>
 
 <h2>Who else is involved</h2>
 <ul>
@@ -55,7 +55,7 @@ th,td{text-align:left;vertical-align:top;padding:.6rem .8rem .6rem 0;border-bott
 
 <h2>Your choices</h2>
 <ul>
-<li><b>Stop access now:</b> revoke Pustaka in your <a href="https://github.com/settings/applications">GitHub application settings</a>, and remove the connector from your AI app.</li>
+<li><b>Change or stop access now:</b> choose repositories or uninstall Pustaka in your <a href="https://github.com/settings/installations">GitHub installation settings</a>, revoke its sign-in under <a href="https://github.com/settings/apps/authorizations">authorized apps</a>, and remove the connector from your AI app.</li>
 <li><b>Delete server data sooner, or ask what is held:</b> use the contact below with your GitHub username. You may be asked to show the account is yours.</li>
 <li><b>Take your knowledge elsewhere:</b> clone the repository. It is plain Markdown.</li>
 </ul>

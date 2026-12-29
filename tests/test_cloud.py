@@ -2,10 +2,13 @@ import asyncio
 import os
 import tempfile
 import threading
+import time
 import unittest
 from pathlib import Path
+from unittest import mock
 from urllib.parse import parse_qs, urlsplit
 
+import httpx
 from mcp.server.auth.provider import AuthorizationCode, AuthorizationParams
 from mcp.server.fastmcp.exceptions import ToolError
 from mcp.shared.auth import OAuthClientInformationFull
@@ -21,7 +24,9 @@ class CloudAuth(unittest.TestCase):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         self.store = Store(Path(temp.name) / "db")
-        self.auth = GitHubLogin(self.store, URL, "gh-client", "gh-secret", {"mpwh"})
+        self.auth = GitHubLogin(
+            self.store, URL, "gh-client", "gh-secret", {"mpwh"}, "pustaka-cloud"
+        )
         self.client = OAuthClientInformationFull(
             client_id="claude",
             redirect_uris=["https://claude.ai/api/mcp/auth_callback"],
@@ -102,6 +107,100 @@ class CloudAuth(unittest.TestCase):
         )
 
 
+class GitHubApp(unittest.TestCase):
+    """Sign-in and token renewal against a fake GitHub."""
+
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.app = build(URL, "id", "secret", Path(temp.name), {"mpwh"}, 8791)
+        self.auth = self.app._auth_server_provider
+        self.store = self.auth.store
+        self.installed, self.login, self.refused, self.calls = 0, "mpwh", False, []
+        fake = httpx.MockTransport(self.github)
+        client = httpx.AsyncClient
+        for name, replacement in {
+            "AsyncClient": lambda **kw: client(transport=fake, **kw),
+            "post": lambda url, timeout, **kw: httpx.Client(transport=fake).post(
+                url, **kw
+            ),
+        }.items():
+            patch = mock.patch(f"pustaka.cloud.httpx.{name}", replacement)
+            patch.start()
+            self.addCleanup(patch.stop)
+        self.web = TestClient(self.app.streamable_http_app(), follow_redirects=False)
+
+    def github(self, request):
+        self.calls.append(request.url.path)
+        if request.url.path == "/login/oauth/access_token":
+            if self.refused:
+                return httpx.Response(200, json={"error": "bad_refresh_token"})
+            token = {"access_token": "new", "refresh_token": "r2", "expires_in": 28800}
+            return httpx.Response(200, json=token)
+        if request.url.path == "/user":
+            return httpx.Response(200, json={"login": self.login, "id": 1})
+        return httpx.Response(200, json={"total_count": self.installed})
+
+    def start(self):
+        params = AuthorizationParams(
+            state="theirs",
+            scopes=None,
+            code_challenge="c" * 43,
+            redirect_uri="https://claude.ai/cb",
+            redirect_uri_provided_explicitly=True,
+        )
+        client = OAuthClientInformationFull(
+            client_id="claude", redirect_uris=["https://claude.ai/cb"]
+        )
+        target = asyncio.run(self.auth.authorize(client, params))
+        return parse_qs(urlsplit(target).query)["state"][0]
+
+    def test_first_sign_in_chooses_repositories(self):
+        reply = self.web.get(f"/github/callback?code=a&state={self.start()}")
+        target = urlsplit(reply.headers["location"])
+        self.assertEqual(target.path, "/apps/pustaka-cloud/installations/new")
+        self.assertIsNone(self.store.get("user", "mpwh"))
+        reply = self.web.get(
+            f"/github/callback?code=b&installation_id=1&setup_action=install&{target.query}"
+        )
+        self.assertTrue(reply.headers["location"].startswith("https://claude.ai/cb?"))
+        self.assertEqual(self.store.get("user", "mpwh")["refresh"], "r2")
+
+    def test_later_sign_ins_skip_the_choice(self):
+        self.installed = 1
+        reply = self.web.get(f"/github/callback?code=a&state={self.start()}")
+        self.assertTrue(reply.headers["location"].startswith("https://claude.ai/cb?"))
+
+    def test_strangers_are_refused(self):
+        self.login = "stranger"
+        reply = self.web.get(f"/github/callback?code=a&state={self.start()}")
+        self.assertEqual(reply.status_code, 403)
+        self.assertIsNone(self.store.get("user", "stranger"))
+
+    def test_github_token_is_renewed_once(self):
+        user = {"token": "old", "refresh": "r1", "id": 1, "name": "M"}
+        self.store.put("user", "mpwh", {**user, "expires": time.time() + 9999})
+        self.assertEqual(self.auth.user("mpwh")["token"], "old")
+        self.store.put("user", "mpwh", {**user, "expires": time.time() + 60})
+        threads = [
+            threading.Thread(target=self.auth.user, args=("mpwh",)) for _ in range(5)
+        ]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join()
+        self.assertEqual(self.calls, ["/login/oauth/access_token"])
+        self.assertEqual(self.auth.user("mpwh")["token"], "new")
+
+    def test_ended_sign_in_is_forgotten(self):
+        self.refused = True
+        user = {"token": "old", "refresh": "r1", "expires": 1, "id": 1, "name": "M"}
+        self.store.put("user", "mpwh", user)
+        with self.assertRaisesRegex(ValueError, "sign in again"):
+            self.auth.user("mpwh")
+        self.assertIsNone(self.store.get("user", "mpwh"))
+
+
 class CloudTools(unittest.IsolatedAsyncioTestCase):
     async def test_calls_run_in_parallel(self):
         app = Server("test")
@@ -119,6 +218,18 @@ class CloudTools(unittest.IsolatedAsyncioTestCase):
             )
         self.assertEqual(len(logs.output), 2)
         self.assertTrue(all(line.endswith(" ok") for line in logs.output))
+
+    async def test_calls_are_limited(self):
+        app = Server("test")
+        @app.tool()
+        def ping() -> str:
+            return "ok"
+
+        with mock.patch("pustaka.cloud.CALLS_PER_MINUTE", 2):
+            await app.call_tool("ping", {})
+            await app.call_tool("ping", {})
+            with self.assertRaisesRegex(ToolError, "2 calls a minute"):
+                await app.call_tool("ping", {})
 
     async def test_failures_are_logged_without_content(self):
         app = Server("test")

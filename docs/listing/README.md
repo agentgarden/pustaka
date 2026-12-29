@@ -7,8 +7,9 @@ Draft answers for the [developer portal](https://claude.ai/directory/manage) (**
 - [x] Every tool has a title and a read-only or destructive hint
 - [x] Privacy policy at `/privacy`
 - [x] Icon, listing text and example prompts
-- [ ] Narrow GitHub access: users choose the repositories (GitHub App instead of the `repo` scope)
-- [ ] Limits per user, then open sign-in to everyone
+- [x] Narrow GitHub access: users choose the repositories (GitHub App)
+- [x] Limits per user
+- [ ] Open sign-in to everyone
 - [x] Support contact: `support@pustaka.wiki`
 - [ ] Every tool run from a Claude conversation
 - [ ] Confirm that using the GitHub API is accepted: `mcp-review@anthropic.com`
