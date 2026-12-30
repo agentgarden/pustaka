@@ -16,7 +16,7 @@ Draft answers for the [developer portal](https://claude.ai/directory/manage) (**
 - [x] Every tool run from Claude since the proxy change
 - [ ] Confirm that using the GitHub API is accepted: `mcp-review@anthropic.com`
 - [x] Submitted for review (2026-12-29)
-- [ ] Approved, then **Publish** clicked in the portal
+- [x] Approved and published (2026-12-30)
 
 ## Listing
 
