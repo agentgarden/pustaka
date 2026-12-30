@@ -124,6 +124,17 @@ The complete rules are in [the format reference](../skills/pustaka/references/fo
 - **No lost edits.** Each read returns an `etag`. A write must send the current etag, so two agents can't overwrite each other.
 - **Originals are read-only.** Neither the CLI nor the server writes to `raw/` or to any connector.
 
+## What keeps it small
+
+An agent reads the index before every answer, so a bloated index makes every question slower and more expensive. The rule: **the index grows with topics, not with documents, and never past a fixed size.**
+
+- **Fixed limit.** The `index` answer (MCP: `wiki_index`) stays within 12,000 characters. As the wiki grows, excerpts get shorter, then disappear, and what no longer fits is left to search.
+- **Sources stay out.** They are reached through the pages that cite them. Only sources that no page uses are listed.
+- **Search is capped** at the 10 best matches.
+- **It diagnoses itself.** The index reports problems under `health`, each with a fix: stale pages, source cards that copy the whole document, pages that are too long or too many, and sources no page uses. `pustaka check` prints the same list. Agents mention it after ingesting or when asked, and change nothing until you agree.
+
+A test enforces the limit. A change that adds data to the index has to fit inside it.
+
 ## What it deliberately doesn't do
 
 No vector database, embeddings, background sync, scheduled crawls, or extra LLM API key. The agent you already use does the reading and writing. These tools only store, validate and serve Markdown. Search is plain keyword matching over a small wiki, which is enough because the index already routes the agent.

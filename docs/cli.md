@@ -12,7 +12,7 @@ pustaka COMMAND [-C ROOT] [ARGS]
 | Command | Does | Example |
 | --- | --- | --- |
 | `new` | create a knowledge base with skill, `AGENTS.md`, `CLAUDE.md` and `git init` | `pustaka new ./team-wiki --name "Team handbook" --drive <folder URL>` |
-| `index` | print `index.md` plus a summary of every page (JSON) | `pustaka index` |
+| `index` | print a compact index: topic pages, unused sources, problems (JSON) | `pustaka index` |
 | `search` | keyword search over pages (JSON, best match first); `--archived` includes the archive | `pustaka search "saturday hours"` |
 | `read` | print one page and its `etag` (JSON) | `pustaka read planning-a-visit` |
 | `ingest` | save a source card from JSON on stdin | see below |
@@ -20,7 +20,7 @@ pustaka COMMAND [-C ROOT] [ARGS]
 | `affected` | list pages that cite a source card | `pustaka affected src-group-visits` |
 | `sources` | list every source card: where it lives, last checked, used by (JSON) | `pustaka sources` |
 | `archive` | retire a source or page into `wiki/archive/`, with pages that relied only on it | `pustaka archive src-q1-plan --reason "Replaced by Q2 plan"` |
-| `check` | validate the whole wiki | `pustaka check` → `OK: 4 sources` |
+| `check` | validate the whole wiki, and suggest what to improve | `pustaka check` → `OK: 4 sources` |
 | `serve` | run the MCP server ([details](mcp-server.md)) | `pustaka serve --editor` |
 | `update-skill` | refresh the skill copies after upgrading Pustaka | `pustaka update-skill` |
 

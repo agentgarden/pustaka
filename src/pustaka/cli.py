@@ -11,7 +11,7 @@ from pathlib import Path
 import yaml
 
 from pustaka import __version__, skill_dir
-from pustaka.core import Wiki, initialize, load, require
+from pustaka.core import Wiki, diagnose, initialize, load, require
 
 INSTALL = "uv tool install pustaka"
 SKILL_HOMES = (".claude/skills", ".agents/skills")  # Claude Code, Codex
@@ -46,7 +46,7 @@ Rules for which documents belong here. Agents follow them during ingest and sour
 
 COMMANDS = {
     "new": "create a ready-to-use knowledge base folder (skill, AGENTS.md, git)",
-    "index": "print the index and a one-line summary of every page (JSON)",
+    "index": "print a compact index: topic pages, unused sources, problems (JSON)",
     "search": "find pages that mention the given words (JSON)",
     "read": "print one page and its etag (JSON)",
     "ingest": "save a source card; reads a JSON object from stdin",
@@ -54,7 +54,7 @@ COMMANDS = {
     "affected": "list pages that cite the given source card",
     "sources": "list every source card: where it lives, last checked, used by (JSON)",
     "archive": "retire a source or page into archive/, with pages that relied only on it",
-    "check": "validate links, ids, metadata and sources",
+    "check": "validate links, ids, metadata and sources, and suggest improvements",
     "serve": "run the MCP server for this knowledge base",
     "update-skill": "refresh the skill copies in this knowledge base",
 }
@@ -192,13 +192,16 @@ def main(argv=None):
                 )
             print(json.dumps(result, ensure_ascii=False, indent=2))
         else:
-            dependencies = load(args.root)[3]
+            _, root, pages, dependencies = load(args.root)
             if args.action == "affected":
                 require(args.source in dependencies, "unknown source id")
                 for path in dependencies[args.source]:
                     print(path)
             else:
                 print(f"OK: {len(dependencies)} sources")
+                for entry in diagnose(root, pages):
+                    ids = f" ({', '.join(entry['ids'])})" if "ids" in entry else ""
+                    print(f"- {entry['problem']}{ids}: {entry['fix']}")
     except (OSError, TypeError, ValueError, yaml.YAMLError, RuntimeError) as exc:
         parser.exit(1, f"pustaka: {exc}\n")
 

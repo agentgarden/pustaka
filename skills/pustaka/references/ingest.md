@@ -3,8 +3,8 @@
 Work inside one authorized wiki. Read the [provider contract](providers.md) and [format](format.md). Use the configured connector or read the original locally. The helper and MCP server accept agent-written Markdown. They never download the original.
 
 1. For local files resolve the path relative to the configured provider root. Use a normalized relative path for both source_id and locator. Hash the original bytes with SHA-256. For Google Drive, verify folder scope, read the Google Doc with the existing connector, use the stable file id and a clean document URL. A revision id or content hash is stronger evidence of change than a timestamp. Use null when unknown. Never store OAuth tokens or signed URLs.
-2. Run index or search for the id. Read any existing card and preserve its id. For a revision follow [update](update.md). If a folder is large, process bounded batches and report unread files.
-3. Save a concise summary with section references and qualifications. Use a JSON object on stdin for the local CLI or the same fields in wiki_ingest. Omit etag when creating. Example for the default local provider:
+2. Look for the id with search or sources. Read any existing card and preserve its id. For a revision follow [update](update.md). If a folder is large, process bounded batches and report unread files.
+3. Save a concise summary with section references and qualifications. Never paste the full text: the original stays available through its link, and a long card slows every reader. Stay well under 12,000 bytes. Use a JSON object on stdin for the local CLI or the same fields in wiki_ingest. Omit etag when creating. Example for the default local provider:
 
     {"id":"src-hours","provider":"local","source_id":"hours.md","locator":"hours.md","title":"Hours","body":"Saturday opening is 11:00 according to Visitor policy."}
 
@@ -12,4 +12,4 @@ Work inside one authorized wiki. Read the [provider contract](providers.md) and 
 
     {"id":"visit","kind":"topic","title":"Planning a visit","body":"Arrive from 11:00 on Saturday. Closing time is unknown.","sources":["src-hours"]}
 
-5. Check results. Each write updates the root index and log. Keep the original unchanged. If a subsequent page fails, report what was saved and retry only unfinished work.
+5. Check results. Run `pustaka check` (or read `health` in wiki_index), report the problems it lists with their fixes, and fix them only if the user agrees. Each write updates the root index and log. Keep the original unchanged. If a subsequent page fails, report what was saved and retry only unfinished work.

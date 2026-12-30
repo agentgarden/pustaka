@@ -1,6 +1,7 @@
 """Offline helpers for the v1 Markdown wiki format."""
 
 import hashlib
+import json
 import os
 import re
 import tempfile
@@ -216,17 +217,151 @@ def cell(value):
     return str(value).replace("|", "\\|").replace("\n", " ")
 
 
-def summary(path, page):
+# An agent reads the index before every answer, so its size is fixed: it grows with topics
+# until INDEX_LIMIT, never with the number of documents. Sources are found through the pages
+# that cite them, or with search.
+INDEX_LIMIT = 12_000  # characters of JSON for the whole answer
+GUIDE_LIMIT = INDEX_LIMIT // 3  # the hand-written index.md inside it
+PAGE_LIMIT = 12_000  # bytes; a longer page costs too much to read for one fact
+SEARCH_LIMIT = 10  # results
+LOOSE_SOURCES = 5  # sources that no page uses, before it is worth a mention
+
+
+def size(value):
+    return len(json.dumps(value, ensure_ascii=False))
+
+
+def summary(path, page, length=240):
     text = path.read_text(encoding="utf-8")
     body = text.split("\n---\n", 1)[1].strip()
-    return dict(
+    first, _, rest = body.partition("\n")
+    if not first.startswith("# "):
+        rest = body
+    record = dict(
         id=page["id"],
         type=page["type"],
         status=page["status"],
-        title=body.splitlines()[0].lstrip("# ") if body else page["id"],
-        excerpt=body[:240],
-        etag=digest(text),
+        title=title_of(text, page["id"]),
     )
+    return {**record, "excerpt": " ".join(rest.split())[:length]} if length else record
+
+
+def split_pages(pages):
+    """Active knowledge pages (stale first, then the broadest) and the sources none of them use."""
+    active = {k: v for k, v in pages.items() if v[1]["status"] != "archived"}
+    known = [v for v in active.values() if v[1]["type"] != "source"]
+    known.sort(
+        key=lambda v: (v[1]["status"] != "stale", -len(v[1]["sources"]), v[1]["id"])
+    )
+    used = {ref for _, page in known for ref in page["sources"]}
+    loose = [
+        v for k, v in active.items() if v[1]["type"] == "source" and k not in used
+    ]
+    return known, loose
+
+
+def diagnose(root, pages):
+    """What makes this wiki slow or unreliable to read, each with its fix."""
+    known, loose = split_pages(pages)
+    found = []
+
+    def report(problem, fix, ids=()):
+        entry = dict(problem=problem, fix=fix)
+        found.append({**entry, "ids": list(ids)[:5]} if ids else entry)
+
+    stale = [page["id"] for _, page in known if page["status"] == "stale"]
+    if stale:
+        report(
+            f"{len(stale)} pages are stale: a source changed after they were written",
+            "read their sources again and rewrite them",
+            stale,
+        )
+    long = sorted(
+        (-path.stat().st_size, page["id"], page["type"])
+        for path, page in pages.values()
+        if page["status"] != "archived" and path.stat().st_size > PAGE_LIMIT
+    )
+    cards = [key for _, key, kind in long if kind == "source"]
+    if cards:
+        report(
+            f"{len(cards)} source cards are longer than {PAGE_LIMIT} bytes",
+            "a card is a summary: keep the key facts and the link, leave the full text in the original",
+            cards,
+        )
+    broad = [key for _, key, kind in long if kind != "source"]
+    if broad:
+        report(
+            f"{len(broad)} pages are longer than {PAGE_LIMIT} bytes",
+            "split each into narrower pages",
+            broad,
+        )
+    if len(loose) > LOOSE_SOURCES:
+        report(
+            f"no page uses {len(loose)} of the sources, so only search finds them",
+            "write or extend topic pages that cite them",
+            [page["id"] for _, page in loose],
+        )
+    if (root / "index.md").stat().st_size > GUIDE_LIMIT:
+        report(
+            "index.md is too long and is cut when served",
+            "keep one short line per topic page; sources are listed in sources/index.md",
+        )
+    if size([summary(*v, length=0) for v in known]) > INDEX_LIMIT // 2:
+        report(
+            f"there are too many pages ({len(known)}) to list them all in the index",
+            "merge pages that overlap",
+        )
+    return found
+
+
+def overview(config, root, pages):
+    """The index answer: always within INDEX_LIMIT, with less detail as the wiki grows."""
+    known, loose = split_pages(pages)
+    lines, guide = (root / "index.md").read_text(encoding="utf-8").splitlines(), []
+    for line in lines:
+        if size("\n".join([*guide, line])) > GUIDE_LIMIT:
+            break
+        guide.append(line)
+    kinds = [page["type"] for _, page in pages.values() if page["status"] != "archived"]
+    result = dict(
+        name=config["name"],
+        index="\n".join(guide),
+        providers={k: v["kind"] for k, v in config["providers"].items()},
+        pages=[],
+        sources=dict(total=kinds.count("source"), not_in_any_page=[]),
+        archived=len(pages) - len(kinds),
+    )
+    health = diagnose(root, pages)
+    if health:
+        result["health"] = health
+    room = INDEX_LIMIT - size(result) - 200  # 200: the "more" note below
+
+    def fit(items, room):
+        kept = []
+        for item in items:
+            room -= size(item) + 2
+            if room < 0:
+                break
+            kept.append(item)
+        return kept, room
+
+    for length in (240, 120, 0):
+        entries, left = fit((summary(*v, length=length) for v in known), room)
+        if len(entries) == len(known):
+            break
+    names = (
+        dict(id=page["id"], title=summary(path, page, 0)["title"])
+        for path, page in loose
+    )
+    result["pages"] = entries
+    result["sources"]["not_in_any_page"], _ = fit(names, left)
+    hidden = len(known) - len(entries)
+    missing = len(loose) - len(result["sources"]["not_in_any_page"])
+    if hidden or missing:
+        result["more"] = (
+            f"{hidden} pages and {missing} unused sources are not listed; find them with search"
+        )
+    return result
 
 
 SOURCES_HEADER = """# Sources
@@ -333,13 +468,7 @@ class Wiki:
                 if include_archived or v[1]["status"] != "archived"
             }
             if action == "index":
-                return dict(
-                    name=config["name"],
-                    index=(root / "index.md").read_text(encoding="utf-8"),
-                    providers={k: v["kind"] for k, v in config["providers"].items()},
-                    pages=[summary(*p) for p in visible.values()],
-                    archived=len(pages) - len(visible),
-                )
+                return overview(config, root, pages)
             if action == "read":
                 require(value in pages, "unknown page id")
                 path, page = pages[value]
@@ -367,11 +496,20 @@ class Wiki:
             words = set(value.casefold().split())
             hits = []
             for path, page in visible.values():
-                text = path.read_text(encoding="utf-8").casefold()
-                score = sum(word in text for word in words)
+                text = path.read_text(encoding="utf-8")
+                folded = text.casefold()
+                title = title_of(text, page["id"]).casefold()
+                score = sum(word in folded for word in words)
                 if score:
-                    hits.append((score, summary(path, page)))
-            return dict(results=[hit for _, hit in sorted(hits, key=lambda x: -x[0])])
+                    rank = score, sum(w in title for w in words), page["type"] != "source"
+                    hits.append((rank, path, page))
+            hits.sort(key=lambda hit: hit[0], reverse=True)
+            result = dict(results=[summary(*hit[1:]) for hit in hits[:SEARCH_LIMIT]])
+            if len(hits) > SEARCH_LIMIT:
+                result["more"] = (
+                    f"{len(hits) - SEARCH_LIMIT} weaker matches are not listed; use more specific words"
+                )
+            return result
 
     def publish(self, changes, before):
         """Validate planned edits (None = delete), then apply them all or none."""

@@ -139,7 +139,9 @@ def build(root, editor=False, http=False, port=8000):
             "For requested edits check audience, ingest a source card then update related knowledge. "
             "Pass current etag for replacements. Re-read and merge on conflict. Report incomplete work. "
             "To audit sources, compare wiki_sources with the originals and report new, changed and missing; "
-            "ask before acting. Retire sources with wiki_archive (with a reason) and rewrite the stale pages it returns."
+            "ask before acting. After ingesting or updating, and when asked about the state of the wiki, "
+            "report the problems in wiki_index `health` with their fixes, and fix them only if the user agrees. "
+            "Keep source cards short: key facts and the link, never the full text. Retire sources with wiki_archive (with a reason) and rewrite the stale pages it returns."
         ),
         host="127.0.0.1",
         port=port,
@@ -159,7 +161,8 @@ def build(root, editor=False, http=False, port=8000):
 
     @app.tool(**reads("Open a knowledge base index"))
     def wiki_index() -> dict[str, object]:
-        """List the configured providers, navigation and available page ids."""
+        """Get the providers, navigation and topic pages, in a compact form. Use it first. It lists
+        only the sources no page uses; find other sources with wiki_search or wiki_sources."""
         return wiki.query("index")
 
     @app.tool(**reads("Search a knowledge base"))

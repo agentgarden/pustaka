@@ -15,8 +15,8 @@ The server holds no AI model. The connected agent reads originals with its own c
 
 | Tool | Access | Purpose |
 | --- | --- | --- |
-| `wiki_index` | reader | wiki name, providers, `index.md`, and a summary of every page |
-| `wiki_search` | reader | keyword search, best match first |
+| `wiki_index` | reader | compact overview: wiki name, providers, `index.md`, topic pages, and `health` (problems with their fixes) |
+| `wiki_search` | reader | keyword search, the 10 best matches |
 | `wiki_read` | reader | one page as Markdown, with its `etag` |
 | `wiki_ingest` | editor | save a source card after reading an original |
 | `wiki_update` | editor | save a topic, entity or decision page |

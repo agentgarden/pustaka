@@ -117,6 +117,12 @@ report three lists: new (not ingested), changed (revision or content differs), m
 changed ones, and wiki_archive sources the user wants retired (always with a reason), then
 rewrite the stale pages it returns.
 
+Keeping it fast: a source card is a summary with the key facts and the link, never the full
+text; put knowledge in topic pages. wiki_index reports problems in `health`. After ingesting
+or updating, and when the user asks about the state of the wiki, tell them about these
+problems and offer the fix. Change nothing for it until they agree. When only answering a
+question, do not mention them, except that a page you used is stale.
+
 Archived pages are history: skip them unless the user asks about the past
 (wiki_search include_archived=true).
 
@@ -936,8 +942,9 @@ def build(
 
     @app.tool(**reads("Open a knowledge base index"))
     def wiki_index(kb: str) -> dict[str, object]:
-        """Get a knowledge base's name, providers, index and page summaries. Use it first, to
-        find which pages are relevant."""
+        """Get a knowledge base's name, providers, navigation and topic pages, in a compact form.
+        Use it first, to find which pages are relevant. It lists only the sources no page uses;
+        find other sources with wiki_search or wiki_sources."""
         return read(kb, "index")
 
     @app.tool(**reads("Search a knowledge base"))
