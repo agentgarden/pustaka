@@ -887,6 +887,15 @@ def build(
             .replace("{contact}", html.escape(contact))
         )
 
+    @app.custom_route("/agents.md", methods=["GET"])
+    async def agents(request: Request):
+        # Plain text, so that browsers show it instead of downloading it.
+        return PlainTextResponse(
+            AGENTS.replace("{url}", url).replace(
+                "{install_url}", login_server.install_url
+            )
+        )
+
     @app.custom_route("/health", methods=["GET"])
     async def health(request: Request):
         return PlainTextResponse("ok")
@@ -1017,6 +1026,7 @@ def build(
 
 
 LANDING = (Path(__file__).parent / "landing.html").read_text(encoding="utf-8")
+AGENTS = (Path(__file__).parent / "agents.md").read_text(encoding="utf-8")
 PRIVACY = (Path(__file__).parent / "privacy.html").read_text(encoding="utf-8")
 
 

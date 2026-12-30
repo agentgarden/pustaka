@@ -336,6 +336,13 @@ class SignIn(unittest.IsolatedAsyncioTestCase):
         self.assertIn('href="mailto:help@example.org"', page.text)
         self.assertNotIn("{", page.text.split("</style>")[1])
 
+    async def test_agent_instructions(self):
+        app = make(self.root)
+        page = TestClient(app.streamable_http_app()).get("/agents.md")
+        self.assertTrue(page.headers["content-type"].startswith("text/plain"))
+        self.assertIn("/mcp --auth oauth", page.text)
+        self.assertNotIn("{", page.text)
+
 
 class CloudStore(unittest.TestCase):
     def test_expiry(self):

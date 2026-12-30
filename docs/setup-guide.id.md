@@ -14,6 +14,7 @@ Dokumen asli **tetap di Google Drive**. Pustaka hanya menyimpan ringkasan dan li
 **Pustaka Cloud:**
 1. Buat [repo GitHub private yang kosong](https://github.com/new?visibility=private&name=my-kb).
 2. Buka [Pustaka di direktori connector Claude](https://claude.ai/directory/pustaka), sambungkan, lalu login dengan GitHub dan pilih repo itu saja.
+   Pakai Hermes, Claude Code atau Codex? Cukup minta: *"Baca https://pustaka.wiki/agents.md dan sambungkan Pustaka."*
 3. Aktifkan juga connector Google Drive, lalu minta: *"Siapkan repo itu jadi knowledge base Pustaka dari folder Drive ini …"*
 
 Wiki-nya tetap di repo lo. Pustaka Cloud cuma perantara dan tidak menyimpannya. Detailnya ada di [cloud.md](cloud.md).

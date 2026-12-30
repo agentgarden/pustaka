@@ -179,9 +179,9 @@ pre.term .p{color:#f5b82e;user-select:none}
 .setup li::before{content:counter(su);font-family:var(--mono);font-size:.8rem;color:var(--accent);display:block;margin-bottom:.5rem}
 .setup p{color:color-mix(in srgb,var(--on-primary) 70%,transparent);font-size:.9rem;margin:.35rem 0 .9rem}
 .setup li:last-child p{margin-bottom:.9rem}
-.setup .copy{margin-top:0;background:transparent;border-color:color-mix(in srgb,var(--on-primary) 25%,transparent)}
-.setup .copy code{color:inherit}.setup .copy{color:var(--on-primary)}
-.setup .copy .tag{background:color-mix(in srgb,var(--on-primary) 12%,transparent);color:inherit}
+.action>.copy{margin-top:.75rem}.setup .copy{margin-top:0}.action .copy{background:transparent;border-color:color-mix(in srgb,var(--on-primary) 25%,transparent)}
+.action .copy code{color:inherit}.action .copy{color:var(--on-primary)}
+.action .copy .tag{background:color-mix(in srgb,var(--on-primary) 12%,transparent);color:inherit}
 .prompts{display:flex;flex-wrap:wrap;gap:.5rem;justify-content:center;margin-top:2rem;max-width:52rem;margin-inline:auto}
 .prompt{font-size:.85rem;border:1px solid color-mix(in srgb,var(--on-primary) 22%,transparent);border-radius:99px;padding:.4rem .9rem;color:color-mix(in srgb,var(--on-primary) 85%,transparent);cursor:pointer;background:transparent;font-family:inherit}
 .prompt:hover{border-color:var(--accent)}
@@ -459,6 +459,8 @@ footer a:hover{color:var(--fg)}
       <li><b>Ask your assistant to set it up</b><p>Fill in your repo, and turn on the Google Drive connector if your documents are there.</p>
         <button class="copy" data-copy="Set up my GitHub repo OWNER/my-kb as a Pustaka knowledge base, with originals in this Drive folder: "><code>Set up my GitHub repo OWNER/my-kb as…</code><span class="tag">Copy</span></button></li>
     </ol>
+    <p style="margin-top:2.5rem">Using Hermes, Claude Code, Codex or another agent? Tell it:</p>
+    <button class="copy" data-copy="Read {url}/agents.md and connect Pustaka for me."><code>Read {url}/agents.md and connect Pustaka for me.</code><span class="tag">Copy</span></button>
     <p style="margin-top:2.5rem;font-size:.85rem;opacity:.6">Then try one of these. Click to copy.</p>
     <div class="prompts">
       <button class="prompt" data-copy="Ingest the documents in that Drive folder into my-kb, 10 at a time.">Ingest the folder, 10 at a time</button>
@@ -505,6 +507,7 @@ footer a:hover{color:var(--fg)}
     <a href="https://pypi.org/project/pustaka/">PyPI</a>
     <a href="https://github.com/agentgarden/pustaka/blob/main/docs/cloud.md">Cloud docs</a>
     <a href="https://github.com/agentgarden/pustaka/blob/main/docs/how-it-works.md">How it works</a>
+    <a href="/agents.md">Agent instructions</a>
     <a href="/privacy">Privacy policy</a>
     <a href="https://github.com/agentgarden/pustaka/issues">Support</a>
   </div>

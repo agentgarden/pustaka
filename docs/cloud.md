@@ -18,6 +18,7 @@ The service runs no AI model. Your assistant does the reading and writing, and P
 1. **Add the connector.**
    - **Claude:** open [Pustaka in the connector directory](https://claude.ai/directory/pustaka) and connect it.
    - **ChatGPT:** on the web, open [Plugins](https://chatgpt.com/plugins) → **+** → *Add custom MCP server*. Paste `https://pustaka.wiki/mcp`, choose OAuth, create the plugin and install it. OpenAI [lists this](https://help.openai.com/en/articles/12584461) for Business, Enterprise and Edu plans. In a Business workspace, an admin or owner has to add it.
+   - **Hermes, Claude Code, Codex and other agents:** tell the agent *"Read https://pustaka.wiki/agents.md and connect Pustaka for me."*
 2. **Create a repo** for the knowledge base: [new private repo](https://github.com/new?visibility=private&name=my-kb). Leave it empty.
 3. **Sign in with GitHub** when your assistant asks. GitHub also asks which repositories Pustaka may open. Choose **Only select repositories** and pick that repo. Add more later in [your GitHub settings](https://github.com/settings/installations).
 4. **Also enable the Google Drive connector** if your documents are in Drive.
