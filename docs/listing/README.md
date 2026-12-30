@@ -1,6 +1,6 @@
 # Claude Connectors Directory listing
 
-Draft answers for the [developer portal](https://claude.ai/directory/manage) (**Submit new → MCP connector**). Not submitted yet. Requirements: [submission guide](https://claude.com/docs/connectors/building/submission), [review criteria](https://claude.com/docs/connectors/building/review-criteria).
+Live at [claude.ai/directory/pustaka](https://claude.ai/directory/pustaka) since 2026-12-30. These are the answers for the [developer portal](https://claude.ai/directory/manage) (**Submit new → MCP connector**). Requirements: [submission guide](https://claude.com/docs/connectors/building/submission), [review criteria](https://claude.com/docs/connectors/building/review-criteria).
 
 ## Before submitting
 

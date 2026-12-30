@@ -141,7 +141,7 @@ nav .links a:hover{color:var(--fg)}
 /* plans */
 .plans{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-top:3rem}
 @media (max-width:860px){.plans{grid-template-columns:1fr}}
-.plan{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:2rem;display:flex;flex-direction:column}
+.plan{min-width:0;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:2rem;display:flex;flex-direction:column}
 .plan.pro{border-color:var(--fg);box-shadow:var(--shadow)}
 .plan .tagline{display:flex;justify-content:space-between;align-items:center;font-size:.8125rem;color:var(--muted);margin-bottom:1rem}
 .badge{font-size:.72rem;font-weight:600;letter-spacing:.04em;text-transform:uppercase;border-radius:99px;padding:.2rem .6rem;background:var(--soft);color:var(--muted)}
@@ -408,11 +408,12 @@ footer a:hover{color:var(--fg)}
         <li><span>Every change is a commit made as the person who asked</span></li>
       </ul>
       <div style="margin-top:auto">
-        <div style="font-size:.85rem;color:var(--muted);margin-bottom:.5rem">Connector URL</div>
+        <div style="font-size:.85rem;color:var(--muted);margin-bottom:.5rem">Connector URL for ChatGPT and other apps</div>
         <button class="copy" data-copy="{url}/mcp" style="margin-top:0;width:100%;justify-content:space-between"><code>{url}/mcp</code><span class="tag">Copy</span></button>
       </div>
       <div class="foot">
-        <a class="btn primary sm" href="#start">How to connect</a>
+        <a class="btn primary sm" href="https://claude.ai/directory/pustaka" target="_blank" rel="noopener">Add to Claude</a>
+        <a class="btn ghost sm" href="#start">How to connect</a>
         <a class="btn ghost sm" href="https://github.com/agentgarden/pustaka/blob/main/docs/cloud.md">Cloud docs</a>
       </div>
       <p class="small">Free while in beta, for any GitHub account.</p>
@@ -450,7 +451,9 @@ footer a:hover{color:var(--fg)}
     <ol class="setup">
       <li><b>Create an empty private repo</b><p>Your wiki will live there. Leave the README box unticked.</p>
         <a class="btn ghost sm" href="https://github.com/new?visibility=private&amp;name=my-kb" target="_blank" rel="noopener">New repo on GitHub</a></li>
-      <li><b>Add the connector</b><p>Claude: Settings → Connectors → Add custom connector. ChatGPT: Settings → Apps &amp; Connectors, with developer mode on.</p>
+      <li><b>Add the connector</b><p>In Claude, add it from the connector directory.</p>
+        <a class="btn primary sm" href="https://claude.ai/directory/pustaka" target="_blank" rel="noopener">Add to Claude</a>
+        <p style="margin-top:.9rem">In ChatGPT, open Settings → Apps &amp; Connectors with developer mode on, and paste this URL.</p>
         <button class="copy" data-copy="{url}/mcp"><code>{url}/mcp</code><span class="tag">Copy</span></button></li>
       <li><b>Sign in with GitHub</b><p>Pick the account that owns the repo, choose <i>Only select repositories</i>, and select that one repo.</p></li>
       <li><b>Ask your assistant to set it up</b><p>Fill in your repo, and turn on the Google Drive connector if your documents are there.</p>

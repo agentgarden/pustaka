@@ -16,8 +16,8 @@ The service runs no AI model. Your assistant does the reading and writing, and P
 ## Use it
 
 1. **Add the connector.**
-   - **Claude:** Settings → Connectors → *Add custom connector*. Paste `https://pustaka.wiki/mcp`.
-   - **ChatGPT:** Settings → Apps & Connectors, with developer mode on → *Create*. Paste the same URL.
+   - **Claude:** open [Pustaka in the connector directory](https://claude.ai/directory/pustaka) and connect it.
+   - **ChatGPT:** Settings → Apps & Connectors, with developer mode on → *Create*. Paste `https://pustaka.wiki/mcp`.
 2. **Create a repo** for the knowledge base: [new private repo](https://github.com/new?visibility=private&name=my-kb). Leave it empty.
 3. **Sign in with GitHub** when your assistant asks. GitHub also asks which repositories Pustaka may open. Choose **Only select repositories** and pick that repo. Add more later in [your GitHub settings](https://github.com/settings/installations).
 4. **Also enable the Google Drive connector** if your documents are in Drive.
